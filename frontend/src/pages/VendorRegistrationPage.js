@@ -25,7 +25,7 @@ import {
 } from '@mui/icons-material';
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:4000/api/v1';
 
 const steps = [
   'Business Information',
@@ -84,8 +84,8 @@ const VendorRegistrationPage = () => {
       
       setSuccess(true);
       setTimeout(() => {
-        navigate('/vendors');
-      }, 3000);
+        navigate('/vendor-dashboard');
+      }, 2000);
       
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create vendor account. Please try again.');
@@ -120,9 +120,22 @@ const VendorRegistrationPage = () => {
             Congratulations!
           </Typography>
           <Typography variant="body1" sx={{ mb: 3, color: 'rgba(255,255,255,0.8)' }}>
-            Your vendor account has been created successfully. You will be redirected to the vendors page shortly.
+            Your vendor account has been created successfully. You will be redirected to your vendor dashboard shortly.
           </Typography>
-          <CircularProgress sx={{ color: '#ff6f00' }} />
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <Button
+              variant="contained"
+              onClick={() => navigate('/vendor-dashboard')}
+              sx={{
+                backgroundColor: '#ff6f00',
+                '&:hover': { backgroundColor: '#e65100' },
+                mb: 2
+              }}
+            >
+              Go to Dashboard Now
+            </Button>
+            <CircularProgress sx={{ color: '#ff6f00' }} />
+          </Box>
         </Paper>
       </Container>
     );

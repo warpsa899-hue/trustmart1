@@ -53,7 +53,7 @@ import { formatCurrency } from '../utils/currency';
 import { useCurrency } from '../contexts/CurrencyContext';
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:4000/api/v1';
 
 function TabPanel({ children, value, index, ...other }) {
   return (
@@ -106,15 +106,28 @@ const VendorDashboardPage = () => {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        // Find vendor owned by current user
-        const userVendor = vendorResponse.data.vendors?.find(v => v.ownerId === user.id);
+        console.log('Debug - User ID:', user.id);
+        console.log('Debug - Vendors:', vendorResponse.data.vendors);
+        
+        // Find vendor owned by current user (handle both string and object ID formats)
+        const userVendor = vendorResponse.data.vendors?.find(v => {
+          console.log('Debug - Checking vendor:', v.name, 'ownerId:', v.ownerId, 'vs user.id:', user.id);
+          const ownerId = v.ownerId?.toString();
+          const userId = user.id?.toString();
+          const match = ownerId === userId;
+          console.log('Debug - String comparison:', ownerId, '===', userId, '=', match);
+          return match;
+        });
         if (userVendor) {
+          console.log('Debug - Found user vendor:', userVendor);
           setVendor(userVendor);
           
           // Fetch vendor's products
-          const productsResponse = await axios.get(`${API_BASE_URL}/products?vendorId=${userVendor._id}`, {
+          console.log('Debug - Fetching products for vendor:', userVendor._id);
+          const productsResponse = await axios.get(`${API_BASE_URL}/vendors/${userVendor._id}/products`, {
             headers: { 'Authorization': `Bearer ${token}` }
           });
+          console.log('Debug - Products response:', productsResponse.data);
           setProducts(productsResponse.data.products || []);
           
           // Fetch vendor wallet data
@@ -136,9 +149,12 @@ const VendorDashboardPage = () => {
           } catch (stripeErr) {
             console.log('Error fetching Stripe status:', stripeErr.message);
           }
+        } else {
+          console.log('Debug - No vendor found for user ID:', user.id);
+          console.log('Debug - Available vendor owners:', vendorResponse.data.vendors?.map(v => ({ name: v.name, ownerId: v.ownerId })));
         }
       } catch (vendorErr) {
-        console.log('No vendor found for user');
+        console.log('No vendor found for user', vendorErr);
       }
       
     } catch (err) {
@@ -189,11 +205,11 @@ const VendorDashboardPage = () => {
       };
 
       if (editingProduct) {
-        await axios.put(`${API_BASE_URL}/products/${editingProduct._id}`, productData, {
+        await axios.put(`${API_BASE_URL}/vendors/${vendor._id}/products/${editingProduct._id}`, productData, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
       } else {
-        await axios.post(`${API_BASE_URL}/products`, productData, {
+        await axios.post(`${API_BASE_URL}/vendors/${vendor._id}/products`, productData, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
       }
@@ -212,7 +228,7 @@ const VendorDashboardPage = () => {
     
     try {
       const token = localStorage.getItem('token');
-      await axios.delete(`${API_BASE_URL}/products/${productId}`, {
+      await axios.delete(`${API_BASE_URL}/vendors/${vendor._id}/products/${productId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       fetchVendorData();

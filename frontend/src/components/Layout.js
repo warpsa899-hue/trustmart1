@@ -33,6 +33,9 @@ import {
   Logout as LogoutIcon,
   Notifications as NotificationsIcon,
   FilterList as FilterIcon,
+  Dashboard as DashboardIcon,
+  Inventory as InventoryIcon,
+  AccountBalanceWallet as WalletIcon,
 } from '@mui/icons-material';
 
 // Pages
@@ -77,12 +80,41 @@ const Layout = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [userMenuAnchor, setUserMenuAnchor] = useState(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [hasVendorAccount, setHasVendorAccount] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
       dispatch(fetchCart());
     }
   }, [isAuthenticated, dispatch]);
+
+  // Check if user has vendor account
+  useEffect(() => {
+    const checkVendorStatus = async () => {
+      if (isAuthenticated && user) {
+        try {
+          const token = localStorage.getItem('token');
+          const response = await fetch('http://localhost:4000/api/v1/vendors', {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const data = await response.json();
+          const userVendor = data.vendors?.find(v => 
+            v.ownerId === user.id || 
+            v.ownerId === user.id?.toString() || 
+            v.ownerId?.toString() === user.id?.toString()
+          );
+          setHasVendorAccount(!!userVendor);
+        } catch (error) {
+          console.log('Error checking vendor status:', error);
+          setHasVendorAccount(false);
+        }
+      } else {
+        setHasVendorAccount(false);
+      }
+    };
+
+    checkVendorStatus();
+  }, [isAuthenticated, user, location.pathname]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -110,21 +142,32 @@ const Layout = () => {
   };
 
   const menuItems = [
-    { text: 'Home', icon: <HomeIcon />, path: '/' },
-    { text: 'Vendors', icon: <StoreIcon />, path: '/vendors' },
-    { text: 'About Us', icon: <PersonIcon />, path: '/about' },
-    ...(isAuthenticated ? [
-      { text: 'Cart', icon: <CartIcon />, path: '/cart', badge: cartItems?.length || 0 },
-      { text: 'Favorites', icon: <FavoriteIcon />, path: '/favorites' },
-      { text: 'Orders', icon: <PersonIcon />, path: '/orders' },
+    // Show different navigation based on vendor status
+    ...(hasVendorAccount ? [
+      // Vendor Navigation
+      { text: 'Dashboard', icon: <DashboardIcon />, path: '/vendor-dashboard' },
+      { text: 'My Products', icon: <InventoryIcon />, path: '/vendor-dashboard' },
+      { text: 'Orders', icon: <CartIcon />, path: '/orders' },
+      { text: 'Wallet', icon: <WalletIcon />, path: '/vendor-dashboard' },
       { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
-      ...(user?.role === 'vendor' ? [
-        { text: 'Vendor Dashboard', icon: <StoreIcon />, path: '/vendor-dashboard' }
-      ] : []),
       ...(user?.role === 'admin' ? [
         { text: 'Admin Dashboard', icon: <AdminIcon />, path: '/admin' }
       ] : [])
-    ] : [])
+    ] : [
+      // Customer Navigation
+      { text: 'Home', icon: <HomeIcon />, path: '/' },
+      { text: 'Vendors', icon: <StoreIcon />, path: '/vendors' },
+      { text: 'About Us', icon: <PersonIcon />, path: '/about' },
+      ...(isAuthenticated ? [
+        { text: 'Cart', icon: <CartIcon />, path: '/cart', badge: cartItems?.length || 0 },
+        { text: 'Favorites', icon: <FavoriteIcon />, path: '/favorites' },
+        { text: 'Orders', icon: <PersonIcon />, path: '/orders' },
+        { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
+        ...(user?.role === 'admin' ? [
+          { text: 'Admin Dashboard', icon: <AdminIcon />, path: '/admin' }
+        ] : [])
+      ] : [])
+    ])
   ];
 
   const drawer = (

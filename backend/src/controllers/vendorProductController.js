@@ -113,7 +113,8 @@ exports.create = async (req, res) => {
       return res.status(404).json({ message: 'Vendor not found' });
     }
 
-    if (vendor.ownerId !== req.user.id && req.user.role !== 'admin') {
+    // Convert both to strings for comparison since ownerId is stored as string but req.user.id is ObjectId
+    if (vendor.ownerId !== req.user.id.toString() && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized to create products for this vendor' });
     }
 
@@ -179,7 +180,8 @@ exports.update = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.vendor.ownerId !== req.user.id && req.user.role !== 'admin') {
+    // Convert both to strings for comparison since ownerId is stored as string but req.user.id is ObjectId
+    if (product.vendor.ownerId !== req.user.id.toString() && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized to update this product' });
     }
 
@@ -250,7 +252,8 @@ exports.remove = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    if (product.vendor.ownerId !== req.user.id && req.user.role !== 'admin') {
+    // Convert both to strings for comparison since ownerId is stored as string but req.user.id is ObjectId
+    if (product.vendor.ownerId !== req.user.id.toString() && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized to delete this product' });
     }
 

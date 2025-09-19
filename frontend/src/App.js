@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -9,6 +9,12 @@ import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { SocketProvider } from './components/SocketProvider';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import './App.css';
+
+// Import your pages/components
+// import HomePage from './pages/HomePage';
+// import LoginPage from './pages/LoginPage';
+// import RegisterPage from './pages/RegisterPage';
+// ... other imports
 
 // Create dark navy blue theme
 const theme = createTheme({
@@ -55,18 +61,27 @@ const paypalOptions = {
 function App() {
   return (
     <Provider store={store}>
-      <CurrencyProvider>
-        <ThemeProvider theme={theme}>
-          <CssBaseline />
-          <PayPalScriptProvider options={paypalOptions}>
-            <Router>
-              <SocketProvider>
-                <Layout />
-              </SocketProvider>
-            </Router>
-          </PayPalScriptProvider>
-        </ThemeProvider>
-      </CurrencyProvider>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <PayPalScriptProvider options={paypalOptions}>
+          <SocketProvider>
+            <CurrencyProvider>
+              <Router>
+                <Layout>
+                  {/* ADD YOUR ROUTES HERE */}
+                  <Routes>
+                    {/* Example routes - replace with your actual routes */}
+                    <Route path="/" element={<div>Home Page</div>} />
+                    <Route path="/login" element={<div>Login Page</div>} />
+                    <Route path="/register" element={<div>Register Page</div>} />
+                    {/* Add more routes as needed */}
+                  </Routes>
+                </Layout>
+              </Router>
+            </CurrencyProvider>
+          </SocketProvider>
+        </PayPalScriptProvider>
+      </ThemeProvider>
     </Provider>
   );
 }

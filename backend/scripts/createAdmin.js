@@ -6,7 +6,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../src/models/User');
 
 // Admin credentials as specified
-const ADMIN_EMAIL = 'mlalakota2@gmail.com';
+const ADMIN_EMAIL = 'admin@gmail.com';
 const ADMIN_PASSWORD = 'Dinkwe@25';
 const ADMIN_NAME = 'System Administrator';
 

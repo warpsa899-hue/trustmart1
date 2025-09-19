@@ -21,7 +21,7 @@ export const SocketProvider = ({ children }) => {
   useEffect(() => {
     if (isAuthenticated && user) {
       // Initialize socket connection
-      const newSocket = io(process.env.REACT_APP_API_URL || 'http://localhost:3000', {
+      const newSocket = io(process.env.REACT_APP_SOCKET_URL || process.env.REACT_APP_API_URL?.replace('/api/v1', '') || 'http://localhost:4000', {
         auth: {
           userId: user.id || user._id,
         },

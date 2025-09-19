@@ -49,6 +49,8 @@ const RegisterPage = () => {
 
   const onSubmit = (data) => {
     const { confirmPassword, ...userData } = data;
+    // Always register as user (customer), vendors are created separately
+    userData.role = 'user';
     dispatch(registerUser(userData));
   };
 
@@ -155,41 +157,6 @@ const RegisterPage = () => {
               }}
             />
 
-            <FormControl fullWidth margin="normal">
-              <InputLabel sx={{ color: 'rgba(255,255,255,0.7)' }}>Account Type</InputLabel>
-              <Select
-                {...register('role', {
-                  required: 'Account type is required'
-                })}
-                defaultValue="user"
-                error={!!errors.role}
-                sx={{
-                  color: 'white',
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-                  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.5)' },
-                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#ff6f00' },
-                  '& .MuiSelect-icon': { color: 'rgba(255,255,255,0.7)' }
-                }}
-              >
-                <MenuItem value="user">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <PersonIcon sx={{ fontSize: 20 }} />
-                    Customer
-                  </Box>
-                </MenuItem>
-                <MenuItem value="vendor">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <StoreIcon sx={{ fontSize: 20 }} />
-                    Vendor (Sell Products)
-                  </Box>
-                </MenuItem>
-              </Select>
-              {errors.role && (
-                <Typography variant="caption" sx={{ color: '#f44336', mt: 1 }}>
-                  {errors.role.message}
-                </Typography>
-              )}
-            </FormControl>
 
             <TextField
               margin="normal"
