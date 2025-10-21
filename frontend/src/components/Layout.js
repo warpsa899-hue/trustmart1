@@ -419,7 +419,10 @@ const Layout = () => {
           p: 3, 
           width: { md: `calc(100% - ${drawerWidth}px)` },
           minHeight: '100vh',
-          backgroundColor: '#f7fafc'
+          backgroundColor: '#f7fafc',
+          backdropFilter: 'blur(2px)',
+          background: 'linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.98) 100%)',
+          boxShadow: 'inset 0 0 20px rgba(0,0,0,0.02)'
         }}
       >
         <Toolbar />

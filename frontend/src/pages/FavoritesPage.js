@@ -15,9 +15,11 @@ const FavoritesPage = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Typography variant="h4" sx={{ color: 'white', mb: 4, fontWeight: 'bold' }}>
-        My Favorites
-      </Typography>
+      <Box sx={{ backgroundColor: 'white', p: 3, borderRadius: 2, mb: 4 }}>
+        <Typography variant="h4" sx={{ color: '#333333', fontWeight: 'bold' }}>
+          My Favorites
+        </Typography>
+      </Box>
 
       {favoriteProducts.length === 0 ? (
         <Box sx={{ textAlign: 'center', py: 8 }}>

@@ -131,8 +131,8 @@ const VendorsListPage = () => {
               </p>
             </div>
             
-            {/* Fixed Grid Layout for Consistent Sizing */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 justify-items-center">
+            {/* Fixed Grid Layout for Consistent Sizing with Blur Effect - Zoomed Out */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 justify-items-center backdrop-blur-md bg-white/5 p-6 rounded-lg border border-white/10 transform scale-90 origin-top-left">
               {filteredVendors.map((vendor) => (
                 <div key={vendor._id || vendor.id} className="w-full flex justify-center">
                   <VendorCard vendor={vendor} />

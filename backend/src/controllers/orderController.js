@@ -223,12 +223,17 @@ exports.updateOrderStatus = async (req, res, next) => {
 };
 
 exports.confirmDelivery = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  
   try {
     const userId = req.user?.id;
     const { id } = req.params;
 
     if (!userId || !mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(id)) {
-      return res.status(401).json({ message: 'Unauthorized or invalid order ID' });
+      return res.status(401).json({ 
+        success: false,
+        message: 'Unauthorized or invalid order ID' 
+      });
     }
 
     const order = await Order.findOne({ _id: id, buyer: userId })
@@ -236,62 +241,62 @@ exports.confirmDelivery = async (req, res, next) => {
       .populate('buyer', 'name email');
       
     if (!order) {
-      return res.status(404).json({ message: 'Order not found or not authorized' });
+      return res.status(404).json({ 
+        success: false,
+        message: 'Order not found or not authorized' 
+      });
     }
 
-    if (order.status !== 'delivered') {
+    // Check if order can have escrow released
+    if (!escrowService.canReleaseEscrow(order)) {
       return res.status(400).json({
-        message: `Order must be in 'delivered' status to confirm delivery`,
+        success: false,
+        message: `Order cannot have escrow released. Current status: ${order.status}, Escrow status: ${order.escrow?.status}, Payment status: ${order.paymentStatus}`,
+        order: {
+          status: order.status,
+          escrowStatus: order.escrow?.status,
+          paymentStatus: order.paymentStatus
+        }
       });
     }
 
-    // Use the escrow service to properly release funds
-    const session = await mongoose.startSession();
+    // Use transaction for atomic operations
+    await session.withTransaction(async () => {
+      // Refresh order within transaction
+      const freshOrder = await Order.findById(id).session(session);
+      
+      // Release escrow funds
+      const escrowResult = await escrowService.releaseEscrowFunds(freshOrder, session);
+      
+      if (!escrowResult.success) {
+        throw new Error('Failed to release escrow funds');
+      }
+    });
     
-    try {
-      await session.withTransaction(async () => {
-        const escrowResult = await escrowService.releaseEscrowFunds(order, session);
-        
-        if (!escrowResult.success) {
-          throw new Error('Failed to release escrow funds');
-        }
-        
-        // Emit escrow released event
-        eventEmitter.emitEscrowReleased(order, {
-          commission: escrowResult.commission,
-          vendorAmount: escrowResult.vendorAmount,
-          totalReleased: order.total
-        });
-      });
-      
-      await session.commitTransaction();
-      
-      // Get updated order
-      const updatedOrder = await Order.findById(id)
-        .populate('vendor', 'displayName')
-        .populate('buyer', 'name email');
-      
-      res.json({
-        message: 'Delivery confirmed and escrow released successfully',
-        order: updatedOrder,
-        escrowBreakdown: {
-          vendorAmount: order.total * 0.92,
-          commission: order.total * 0.08,
-          total: order.total
-        }
-      });
-    } catch (error) {
-      await session.abortTransaction();
-      throw error;
-    } finally {
-      await session.endSession();
-    }
+    // Get updated order after transaction
+    const updatedOrder = await Order.findById(id)
+      .populate('vendor', 'displayName')
+      .populate('buyer', 'name email');
+    
+    res.json({
+      success: true,
+      message: 'Delivery confirmed and escrow released successfully',
+      order: updatedOrder,
+      escrowBreakdown: {
+        vendorAmount: order.total * 0.92,
+        commission: order.total * 0.08,
+        total: order.total
+      }
+    });
   } catch (err) {
     console.error('Error confirming delivery:', err);
     res.status(500).json({ 
+      success: false,
       message: 'Failed to confirm delivery and release escrow', 
-      error: err.message 
+      error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
     });
+  } finally {
+    await session.endSession();
   }
 };
 

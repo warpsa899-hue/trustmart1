@@ -39,7 +39,7 @@ const VendorCard = ({ vendor }) => {
 
   return (
     <div 
-      className="w-full max-w-80 h-[420px] bg-gray-900 rounded-lg shadow-xl cursor-pointer transition-all duration-300 hover:transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/20 hover:bg-gray-800 flex flex-col mx-auto"
+      className="w-full max-w-80 h-[420px] bg-gray-900 rounded-lg shadow-xl cursor-pointer transition-all duration-300 hover:transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/20 hover:bg-gray-800 flex flex-col mx-auto backdrop-blur-sm border border-white/10"
       onClick={handleClick}
     >
       {/* Header Section */}

@@ -60,11 +60,11 @@ const OrdersPage = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ color: 'white', mb: 1, fontWeight: 'bold' }}>
+      <Box sx={{ mb: 4, backgroundColor: 'white', p: 3, borderRadius: 2 }}>
+        <Typography variant="h4" sx={{ color: '#333333', mb: 1, fontWeight: 'bold' }}>
           My Orders
         </Typography>
-        <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+        <Typography variant="body1" sx={{ color: '#666666' }}>
           Track your orders and confirm deliveries
         </Typography>
       </Box>

@@ -32,9 +32,13 @@ class EscrowService {
    * Check if escrow can be released
    */
   canReleaseEscrow(order) {
-    return order.status === 'delivered' && 
-           order.escrow?.status === 'held' &&
-           order.paymentStatus === 'paid_escrow';
+    // Allow release if order is delivered and escrow is held
+    // Also allow if order status is 'completed' but escrow hasn't been released yet
+    const isDelivered = order.status === 'delivered' || order.status === 'completed';
+    const escrowHeld = order.escrow?.status === 'held';
+    const isPaidEscrow = order.paymentStatus === 'paid_escrow' || order.paymentStatus === 'completed';
+    
+    return isDelivered && escrowHeld && isPaidEscrow;
   }
 
   /**

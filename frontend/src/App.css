@@ -1,5 +1,8 @@
 .App {
   text-align: center;
+  transform: scale(0.85);
+  transform-origin: top left;
+  width: 117.65%;
 }
 
 .App-logo {
@@ -35,4 +38,15 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Main content blur and light effect */
+main {
+  backdrop-filter: blur(2px);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Zoom out effect for entire application */
+html, body {
+  zoom: 85%;
 }

@@ -147,7 +147,9 @@ const ProfilePage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-8">My Account</h1>
+        <div className="bg-white rounded-lg p-6 mb-8">
+          <h1 className="text-3xl font-bold text-gray-800">My Account</h1>
+        </div>
         
         {/* Tab Navigation */}
         <div className="bg-gray-900 rounded-lg shadow-xl mb-6">
