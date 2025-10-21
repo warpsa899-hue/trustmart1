@@ -3,6 +3,7 @@ import { Container, Typography, Box, Grid } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { Favorite as FavoriteIcon } from '@mui/icons-material';
 import ProductCard from '../components/ProductCard';
+import theme from '../theme/theme';
 
 const FavoritesPage = () => {
   const { favorites } = useSelector(state => state.products);
@@ -14,7 +15,7 @@ const FavoritesPage = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Typography variant="h4" sx={{ color: 'white', mb: 4 }}>
+      <Typography variant="h4" sx={{ color: 'white', mb: 4, fontWeight: 'bold' }}>
         My Favorites
       </Typography>
 

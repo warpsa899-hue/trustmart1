@@ -19,7 +19,7 @@ import {
 } from '@mui/icons-material';
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:4000/api/v1';
 
 const ForgotPasswordPage = () => {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ const ForgotPasswordPage = () => {
         elevation={6}
         sx={{ 
           p: 4, 
-          backgroundColor: '#1a237e', 
+          backgroundColor: '#2d3748', 
           color: 'white',
           borderRadius: 2
         }}

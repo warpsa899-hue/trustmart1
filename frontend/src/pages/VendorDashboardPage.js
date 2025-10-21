@@ -32,6 +32,11 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  FormLabel,
+  Input,
 } from '@mui/material';
 import {
   Store as StoreIcon,
@@ -47,6 +52,8 @@ import {
   Payment as PaymentIcon,
   History as HistoryIcon,
   Settings as SettingsIcon,
+  CloudUpload as CloudUploadIcon,
+  Image as ImageIcon,
 } from '@mui/icons-material';
 import { useForm } from 'react-hook-form';
 import { formatCurrency } from '../utils/currency';
@@ -77,6 +84,29 @@ const VendorDashboardPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useSelector(state => state.auth);
   const { currentCurrency } = useCurrency();
+
+  // Consistent form field styles
+  const formFieldStyles = {
+    '& .MuiInputLabel-root': { 
+      color: '#a0aec0',
+      fontSize: '16px'
+    },
+    '& .MuiOutlinedInput-root': {
+      backgroundColor: '#4a5568',
+      '& fieldset': { borderColor: '#718096' },
+      '&:hover fieldset': { borderColor: '#e2e8f0' },
+      '&.Mui-focused fieldset': { 
+        borderColor: '#4299e1',
+        borderWidth: '2px'
+      },
+    },
+    '& .MuiFormHelperText-root': {
+      color: '#fc8181'
+    },
+    '& .MuiSelect-icon': { 
+      color: '#a0aec0' 
+    }
+  };
   
   const [currentTab, setCurrentTab] = useState(0);
   const [vendor, setVendor] = useState(null);
@@ -84,13 +114,18 @@ const VendorDashboardPage = () => {
   const [wallet, setWallet] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [productDialogOpen, setProductDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [payoutDialogOpen, setPayoutDialogOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState('');
   const [stripeAccount, setStripeAccount] = useState(null);
+  const [imageUploadMethod, setImageUploadMethod] = useState('url'); // 'url' or 'file'
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const [imageUrls, setImageUrls] = useState('');
 
   const { register, handleSubmit, formState: { errors }, reset, setValue } = useForm();
   const { register: registerVendor, handleSubmit: handleVendorSubmit, formState: { errors: vendorErrors }, reset: resetVendor, setValue: setVendorValue } = useForm();
@@ -196,13 +231,42 @@ const VendorDashboardPage = () => {
 
   const handleCreateProduct = async (data) => {
     try {
+      setLoading(true);
+      setError('');
+      
+      console.log('Form data received:', data);
+      console.log('Current vendor:', vendor);
+      
       const token = localStorage.getItem('token');
+      
+      // Validation
+      if (!data.name || !data.description || !data.price || !data.stock || !data.category) {
+        setError('Please fill in all required fields');
+        setLoading(false);
+        return;
+      }
+      
+      // Handle images based on upload method
+      let images = [];
+      if (imageUploadMethod === 'url' && imageUrls) {
+        images = imageUrls.split(',').map(url => url.trim()).filter(url => url);
+      } else if (imageUploadMethod === 'file' && uploadedImages.length > 0) {
+        images = uploadedImages;
+      }
+      
       const productData = {
-        ...data,
+        name: data.name,
+        description: data.description,
         price: parseFloat(data.price),
         stock: parseInt(data.stock),
+        category: data.category,
+        condition: data.condition || 'New',
+        color: data.color || '',
         vendor: vendor._id,
+        images: images,
       };
+      
+      console.log('Sending product data:', productData);
 
       if (editingProduct) {
         await axios.put(`${API_BASE_URL}/vendors/${vendor._id}/products/${editingProduct._id}`, productData, {
@@ -214,12 +278,19 @@ const VendorDashboardPage = () => {
         });
       }
       
+      setSuccess(editingProduct ? 'Product updated successfully!' : 'Product added successfully!');
       setProductDialogOpen(false);
       reset();
       setEditingProduct(null);
+      setImageUrls('');
+      setUploadedImages([]);
+      setImageUploadMethod('url');
       fetchVendorData();
     } catch (err) {
+      console.error('Product save error:', err);
       setError(err.response?.data?.message || 'Failed to save product');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -237,20 +308,6 @@ const VendorDashboardPage = () => {
     }
   };
 
-  const openProductDialog = (product = null) => {
-    setEditingProduct(product);
-    if (product) {
-      setValue('name', product.name);
-      setValue('description', product.description);
-      setValue('price', product.price);
-      setValue('stock', product.stock);
-      setValue('category', product.category);
-      setValue('images', product.images?.join(', ') || '');
-    } else {
-      reset();
-    }
-    setProductDialogOpen(true);
-  };
 
   const openVendorDialog = () => {
     if (vendor) {
@@ -287,6 +344,63 @@ const VendorDashboardPage = () => {
     }
   };
 
+  const handleFileUpload = (event) => {
+    const files = Array.from(event.target.files);
+    const imagePromises = files.map(file => {
+      return new Promise((resolve, reject) => {
+        if (!file.type.startsWith('image/')) {
+          reject(new Error('Only image files are allowed'));
+          return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    });
+    
+    Promise.all(imagePromises)
+      .then(base64Images => {
+        setUploadedImages(prev => [...prev, ...base64Images]);
+      })
+      .catch(error => {
+        setError('Error uploading images: ' + error.message);
+      });
+  };
+
+  const removeUploadedImage = (index) => {
+    setUploadedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const openProductDialog = (product = null) => {
+    setEditingProduct(product);
+    setError('');
+    setSuccess('');
+    setLoading(false);
+    
+    if (product) {
+      // Pre-fill form for editing
+      setValue('name', product.name);
+      setValue('description', product.description);
+      setValue('price', product.price);
+      setValue('stock', product.stock);
+      setValue('category', product.category);
+      setValue('condition', product.condition || 'New');
+      setValue('color', product.color || '');
+      if (product.images && product.images.length > 0) {
+        setImageUrls(product.images.join(', '));
+        setImageUploadMethod('url');
+      }
+    } else {
+      reset();
+      setImageUrls('');
+      setUploadedImages([]);
+      setImageUploadMethod('url');
+    }
+    setProductDialogOpen(true);
+  };
+
   if (isLoading) {
     return (
       <Container maxWidth="xl" sx={{ py: 4 }}>
@@ -300,7 +414,7 @@ const VendorDashboardPage = () => {
   if (!vendor) {
     return (
       <Container maxWidth="md" sx={{ py: 8 }}>
-        <Paper sx={{ p: 4, textAlign: 'center', backgroundColor: '#1a237e', color: 'white' }}>
+        <Paper sx={{ p: 4, textAlign: 'center', backgroundColor: '#2d3748', color: 'white' }}>
           <StoreIcon sx={{ fontSize: 120, color: 'rgba(255,255,255,0.3)', mb: 3 }} />
           <Typography variant="h4" sx={{ mb: 2, fontWeight: 'bold' }}>
             Create Your Vendor Account
@@ -326,10 +440,10 @@ const VendorDashboardPage = () => {
 
         {/* Create Vendor Dialog */}
         <Dialog open={vendorDialogOpen} onClose={() => setVendorDialogOpen(false)} maxWidth="md" fullWidth>
-          <DialogTitle sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <DialogTitle sx={{ backgroundColor: '#2d3748', color: 'white', borderBottom: '1px solid #4a5568' }}>
             Create Vendor Account
           </DialogTitle>
-          <DialogContent sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <DialogContent sx={{ backgroundColor: '#2d3748', color: 'white' }}>
             <Box component="form" onSubmit={handleVendorSubmit(handleCreateVendor)} sx={{ mt: 2 }}>
               <Grid container spacing={2}>
                 <Grid item xs={12}>
@@ -415,7 +529,7 @@ const VendorDashboardPage = () => {
               </Grid>
             </Box>
           </DialogContent>
-          <DialogActions sx={{ backgroundColor: '#1a237e' }}>
+          <DialogActions sx={{ backgroundColor: '#2d3748', borderTop: '1px solid #4a5568' }}>
             <Button onClick={() => setVendorDialogOpen(false)} sx={{ color: 'white' }}>
               Cancel
             </Button>
@@ -430,7 +544,7 @@ const VendorDashboardPage = () => {
   }
 
   const stats = [
-    { title: 'Total Products', value: products.length, icon: <InventoryIcon />, color: '#2196f3' },
+    { title: 'Total Products', value: products.length, icon: <InventoryIcon />, color: '#f97316' },
     { title: 'Active Products', value: products.filter(p => p.stock > 0).length, icon: <TrendingUpIcon />, color: '#4caf50' },
     { title: 'Available Balance', value: wallet ? formatCurrency(wallet.availableBalance?.ZAR || 0, currentCurrency) : formatCurrency(0, currentCurrency), icon: <WalletIcon />, color: '#4caf50' },
     { title: 'Pending Balance', value: wallet ? formatCurrency(wallet.pendingBalance?.ZAR || 0, currentCurrency) : formatCurrency(0, currentCurrency), icon: <MoneyIcon />, color: '#ff9800' },
@@ -475,7 +589,7 @@ const VendorDashboardPage = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {stats.map((stat, index) => (
           <Grid item xs={12} sm={6} md={3} key={index}>
-            <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+            <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
@@ -497,7 +611,7 @@ const VendorDashboardPage = () => {
       </Grid>
 
       {/* Tabs */}
-      <Paper sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+      <Paper sx={{ backgroundColor: '#2d3748', color: 'white' }}>
         <Tabs 
           value={currentTab} 
           onChange={handleTabChange}
@@ -831,11 +945,27 @@ const VendorDashboardPage = () => {
       </Paper>
 
       {/* Product Dialog */}
-      <Dialog open={productDialogOpen} onClose={() => setProductDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+      <Dialog open={productDialogOpen} onClose={() => setProductDialogOpen(false)} maxWidth="lg" fullWidth>
+        <DialogTitle sx={{ 
+          backgroundColor: '#2d3748', 
+          color: 'white', 
+          borderBottom: '1px solid #4a5568',
+          fontSize: '1.25rem',
+          fontWeight: 'bold'
+        }}>
           {editingProduct ? 'Edit Product' : 'Add New Product'}
         </DialogTitle>
-        <DialogContent sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogContent sx={{ backgroundColor: '#2d3748', color: 'white', minHeight: '500px' }}>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2, backgroundColor: '#742a2a', color: '#fed7d7' }}>
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert severity="success" sx={{ mb: 2, backgroundColor: '#276749', color: '#c6f6d5' }}>
+              {success}
+            </Alert>
+          )}
           <Box component="form" onSubmit={handleSubmit(handleCreateProduct)} sx={{ mt: 2 }}>
             <Grid container spacing={2}>
               <Grid item xs={12}>
@@ -846,15 +976,10 @@ const VendorDashboardPage = () => {
                   {...register('name', { required: 'Product name is required' })}
                   error={!!errors.name}
                   helperText={errors.name?.message}
-                  InputProps={{ style: { color: 'white' } }}
-                  sx={{
-                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                    },
+                  InputProps={{ 
+                    style: { color: 'white', fontSize: '16px' } 
                   }}
+                  sx={formFieldStyles}
                 />
               </Grid>
               <Grid item xs={12}>
@@ -867,15 +992,8 @@ const VendorDashboardPage = () => {
                   {...register('description', { required: 'Description is required' })}
                   error={!!errors.description}
                   helperText={errors.description?.message}
-                  InputProps={{ style: { color: 'white' } }}
-                  sx={{
-                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                    },
-                  }}
+                  InputProps={{ style: { color: 'white', fontSize: '16px' } }}
+                  sx={formFieldStyles}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -887,15 +1005,8 @@ const VendorDashboardPage = () => {
                   {...register('price', { required: 'Price is required', min: { value: 0, message: 'Price must be positive' } })}
                   error={!!errors.price}
                   helperText={errors.price?.message}
-                  InputProps={{ style: { color: 'white' } }}
-                  sx={{
-                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                    },
-                  }}
+                  InputProps={{ style: { color: 'white', fontSize: '16px' } }}
+                  sx={formFieldStyles}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -907,29 +1018,19 @@ const VendorDashboardPage = () => {
                   {...register('stock', { required: 'Stock is required', min: { value: 0, message: 'Stock must be positive' } })}
                   error={!!errors.stock}
                   helperText={errors.stock?.message}
-                  InputProps={{ style: { color: 'white' } }}
-                  sx={{
-                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                    },
-                  }}
+                  InputProps={{ style: { color: 'white', fontSize: '16px' } }}
+                  sx={formFieldStyles}
                 />
               </Grid>
               <Grid item xs={12}>
-                <FormControl fullWidth>
-                  <InputLabel sx={{ color: 'rgba(255,255,255,0.7)' }}>Category</InputLabel>
+                <FormControl fullWidth sx={formFieldStyles} error={!!errors.category}>
+                  <InputLabel sx={{ color: '#a0aec0', fontSize: '16px' }}>Category</InputLabel>
                   <Select
                     {...register('category', { required: 'Category is required' })}
-                    error={!!errors.category}
                     sx={{
                       color: 'white',
-                      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#ff6f00' },
-                      '& .MuiSelect-icon': { color: 'rgba(255,255,255,0.7)' }
+                      fontSize: '16px',
+                      backgroundColor: '#4a5568'
                     }}
                   >
                     <MenuItem value="Electronics">Electronics</MenuItem>
@@ -940,46 +1041,193 @@ const VendorDashboardPage = () => {
                     <MenuItem value="Health & Beauty">Health & Beauty</MenuItem>
                     <MenuItem value="Automotive">Automotive</MenuItem>
                     <MenuItem value="Toys & Games">Toys & Games</MenuItem>
+                    <MenuItem value="Other">Other</MenuItem>
+                  </Select>
+                  {errors.category && (
+                    <Typography variant="caption" sx={{ color: '#fc8181', mt: 1, ml: 2 }}>
+                      {errors.category.message}
+                    </Typography>
+                  )}
+                </FormControl>
+              </Grid>
+              
+              {/* Condition Field */}
+              <Grid item xs={12} sm={6}>
+                <FormControl fullWidth sx={formFieldStyles}>
+                  <InputLabel sx={{ color: '#a0aec0', fontSize: '16px' }}>Condition</InputLabel>
+                  <Select
+                    {...register('condition')}
+                    sx={{
+                      color: 'white',
+                      fontSize: '16px',
+                      backgroundColor: '#4a5568'
+                    }}
+                  >
+                    <MenuItem value="New">New</MenuItem>
+                    <MenuItem value="Like New">Like New</MenuItem>
+                    <MenuItem value="Good">Good</MenuItem>
+                    <MenuItem value="Fair">Fair</MenuItem>
+                    <MenuItem value="Used">Used</MenuItem>
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid item xs={12}>
+              
+              {/* Color Field */}
+              <Grid item xs={12} sm={6}>
                 <TextField
                   fullWidth
-                  label="Images (comma-separated URLs)"
-                  placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-                  {...register('images')}
-                  InputProps={{ style: { color: 'white' } }}
-                  sx={{
-                    '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                      '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                      '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                    },
-                  }}
+                  label="Color"
+                  placeholder="e.g., Black, White, Blue"
+                  {...register('color')}
+                  InputProps={{ style: { color: 'white', fontSize: '16px' } }}
+                  sx={formFieldStyles}
                 />
+              </Grid>
+              
+              <Grid item xs={12}>
+                <FormControl component="fieldset">
+                  <FormLabel component="legend" sx={{ color: '#a0aec0', mb: 2, fontSize: '16px', fontWeight: 'bold' }}>
+                    Product Images
+                  </FormLabel>
+                  <RadioGroup
+                    value={imageUploadMethod}
+                    onChange={(e) => setImageUploadMethod(e.target.value)}
+                    sx={{ mb: 3, flexDirection: 'row' }}
+                  >
+                    <FormControlLabel
+                      value="url"
+                      control={<Radio sx={{ color: '#4299e1', '&.Mui-checked': { color: '#4299e1' } }} />}
+                      label={<span style={{ color: 'white', fontSize: '16px' }}>Image URLs</span>}
+                    />
+                    <FormControlLabel
+                      value="file"
+                      control={<Radio sx={{ color: '#4299e1', '&.Mui-checked': { color: '#4299e1' } }} />}
+                      label={<span style={{ color: 'white', fontSize: '16px' }}>Upload Files</span>}
+                    />
+                  </RadioGroup>
+
+                  {imageUploadMethod === 'url' ? (
+                    <TextField
+                      fullWidth
+                      label="Images (comma-separated URLs)"
+                      placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
+                      value={imageUrls}
+                      onChange={(e) => setImageUrls(e.target.value)}
+                      multiline
+                      rows={2}
+                      InputProps={{ style: { color: 'white', fontSize: '16px' } }}
+                      sx={formFieldStyles}
+                    />
+                  ) : (
+                    <Box>
+                      <Button
+                        component="label"
+                        variant="outlined"
+                        startIcon={<CloudUploadIcon />}
+                        sx={{
+                          color: '#4299e1',
+                          borderColor: '#4299e1',
+                          mb: 2,
+                          py: 1.5,
+                          px: 3,
+                          fontSize: '16px',
+                          '&:hover': {
+                            borderColor: '#3182ce',
+                            backgroundColor: 'rgba(66, 153, 225, 0.1)'
+                          }
+                        }}
+                      >
+                        Upload Images
+                        <input
+                          type="file"
+                          hidden
+                          multiple
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                        />
+                      </Button>
+                      
+                      {uploadedImages.length > 0 && (
+                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 2 }}>
+                          {uploadedImages.map((image, index) => (
+                            <Box key={index} sx={{ position: 'relative' }}>
+                              <img
+                                src={image}
+                                alt={`Upload ${index + 1}`}
+                                style={{
+                                  width: '80px',
+                                  height: '80px',
+                                  objectFit: 'cover',
+                                  borderRadius: '4px',
+                                  border: '1px solid rgba(255,255,255,0.3)'
+                                }}
+                              />
+                              <IconButton
+                                onClick={() => removeUploadedImage(index)}
+                                sx={{
+                                  position: 'absolute',
+                                  top: -8,
+                                  right: -8,
+                                  backgroundColor: '#f44336',
+                                  color: 'white',
+                                  width: 20,
+                                  height: 20,
+                                  '&:hover': { backgroundColor: '#d32f2f' }
+                                }}
+                              >
+                                ×
+                              </IconButton>
+                            </Box>
+                          ))}
+                        </Box>
+                      )}
+                    </Box>
+                  )}
+                </FormControl>
               </Grid>
             </Grid>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ backgroundColor: '#1a237e' }}>
-          <Button onClick={() => setProductDialogOpen(false)} sx={{ color: 'white' }}>
+        <DialogActions sx={{ backgroundColor: '#2d3748', borderTop: '1px solid #4a5568', p: 2 }}>
+          <Button 
+            onClick={() => {
+              setProductDialogOpen(false);
+              reset();
+              setImageUrls('');
+              setUploadedImages([]);
+              setImageUploadMethod('url');
+              setEditingProduct(null);
+            }} 
+            sx={{ 
+              color: '#a0aec0', 
+              '&:hover': { backgroundColor: 'rgba(160, 174, 192, 0.1)' }
+            }}
+          >
             Cancel
           </Button>
-          <Button onClick={handleSubmit(handleCreateProduct)} variant="contained" 
-            sx={{ backgroundColor: '#ff6f00', '&:hover': { backgroundColor: '#e65100' } }}>
-            {editingProduct ? 'Update Product' : 'Add Product'}
+          <Button 
+            onClick={handleSubmit(handleCreateProduct)} 
+            variant="contained"
+            disabled={loading}
+            sx={{ 
+              backgroundColor: '#f97316', 
+              '&:hover': { backgroundColor: '#ea580c' },
+              '&:disabled': { backgroundColor: '#718096' },
+              ml: 2,
+              px: 3
+            }}
+          >
+            {loading ? 'Saving...' : (editingProduct ? 'Update Product' : 'Add Product')}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Payout Confirmation Dialog */}
       <Dialog open={payoutDialogOpen} onClose={() => setPayoutDialogOpen(false)}>
-        <DialogTitle sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogTitle sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           Confirm Payout Request
         </DialogTitle>
-        <DialogContent sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogContent sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           <Typography sx={{ mb: 2 }}>
             Are you sure you want to request a payout of {formatCurrency(parseFloat(payoutAmount) || 0, currentCurrency)}?
           </Typography>
@@ -987,7 +1235,7 @@ const VendorDashboardPage = () => {
             Funds will be transferred to your connected bank account within 2-3 business days.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ backgroundColor: '#1a237e' }}>
+        <DialogActions sx={{ backgroundColor: '#2d3748' }}>
           <Button onClick={() => setPayoutDialogOpen(false)} sx={{ color: 'white' }}>
             Cancel
           </Button>

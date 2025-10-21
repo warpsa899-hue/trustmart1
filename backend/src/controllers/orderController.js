@@ -7,27 +7,9 @@ const Product = require('../models/Product');
 const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 
-// Mock services for now (you can replace with real implementations)
-const escrowService = {
-  canReleaseEscrow: (order) => order.status === 'delivered',
-  releaseEscrowFunds: async (order, session) => ({
-    success: true,
-    commission: order.total * 0.08,
-    vendorAmount: order.total * 0.92,
-  }),
-  calculateEscrowBreakdown: (total, commissionRate = 0.08) => ({
-    total,
-    commission: total * commissionRate,
-    vendorAmount: total * (1 - commissionRate),
-  }),
-};
-
-const eventEmitter = {
-  emitOrderCreated: (order) => console.log('Order created:', order.code),
-  emitOrderStatusChanged: (order, oldStatus, newStatus) =>
-    console.log('Status changed:', order.code, oldStatus, '->', newStatus),
-  emitEscrowReleased: (order, release) => console.log('Escrow released:', order.code),
-};
+// Import real services
+const escrowService = require('../services/escrowService');
+const eventEmitter = require('../services/eventEmitter');
 
 // Helper functions
 const calculateShippingFee = (items, shippingAddress) => {
@@ -249,7 +231,10 @@ exports.confirmDelivery = async (req, res, next) => {
       return res.status(401).json({ message: 'Unauthorized or invalid order ID' });
     }
 
-    const order = await Order.findOne({ _id: id, buyer: userId });
+    const order = await Order.findOne({ _id: id, buyer: userId })
+      .populate('vendor', 'displayName')
+      .populate('buyer', 'name email');
+      
     if (!order) {
       return res.status(404).json({ message: 'Order not found or not authorized' });
     }
@@ -260,17 +245,53 @@ exports.confirmDelivery = async (req, res, next) => {
       });
     }
 
-    order.status = 'released';
-    order.escrow.status = 'released';
-    order.escrow.releasedAt = new Date();
-    await order.save();
-
-    res.json({
-      message: 'Delivery confirmed and escrow released successfully',
-      order,
-    });
+    // Use the escrow service to properly release funds
+    const session = await mongoose.startSession();
+    
+    try {
+      await session.withTransaction(async () => {
+        const escrowResult = await escrowService.releaseEscrowFunds(order, session);
+        
+        if (!escrowResult.success) {
+          throw new Error('Failed to release escrow funds');
+        }
+        
+        // Emit escrow released event
+        eventEmitter.emitEscrowReleased(order, {
+          commission: escrowResult.commission,
+          vendorAmount: escrowResult.vendorAmount,
+          totalReleased: order.total
+        });
+      });
+      
+      await session.commitTransaction();
+      
+      // Get updated order
+      const updatedOrder = await Order.findById(id)
+        .populate('vendor', 'displayName')
+        .populate('buyer', 'name email');
+      
+      res.json({
+        message: 'Delivery confirmed and escrow released successfully',
+        order: updatedOrder,
+        escrowBreakdown: {
+          vendorAmount: order.total * 0.92,
+          commission: order.total * 0.08,
+          total: order.total
+        }
+      });
+    } catch (error) {
+      await session.abortTransaction();
+      throw error;
+    } finally {
+      await session.endSession();
+    }
   } catch (err) {
-    next(err);
+    console.error('Error confirming delivery:', err);
+    res.status(500).json({ 
+      message: 'Failed to confirm delivery and release escrow', 
+      error: err.message 
+    });
   }
 };
 

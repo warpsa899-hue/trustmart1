@@ -1,7 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api/v1';
+import axiosInstance from '../config/axios';
 
 export const addToCart = createAsyncThunk(
   'cart/addToCart',
@@ -11,11 +9,7 @@ export const addToCart = createAsyncThunk(
       if (!auth.token) {
         throw new Error('Must be logged in to add to cart');
       }
-      const response = await axios.post(
-        `${API_BASE_URL}/cart`,
-        { productId, quantity },
-        { headers: { Authorization: `Bearer ${auth.token}` } }
-      );
+      const response = await axiosInstance.post('/cart', { productId, quantity });
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || error.message);
@@ -31,12 +25,31 @@ export const fetchCart = createAsyncThunk(
       if (!auth.token) {
         return { items: [] };
       }
-      const response = await axios.get(`${API_BASE_URL}/cart`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
+      const response = await axiosInstance.get('/cart');
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch cart');
+    }
+  }
+);
+
+export const updateCartQuantity = createAsyncThunk(
+  'cart/updateCartQuantity',
+  async ({ productId, quantity }, { getState, rejectWithValue }) => {
+    try {
+      const { auth } = getState();
+      if (!auth.token) {
+        throw new Error('Must be logged in to update cart');
+      }
+      
+      if (!productId || quantity < 1) {
+        throw new Error('Invalid product ID or quantity');
+      }
+      
+      const response = await axiosInstance.put(`/cart/items/${productId}`, { quantity });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || error.message || 'Failed to update cart');
     }
   }
 );
@@ -46,12 +59,19 @@ export const removeFromCart = createAsyncThunk(
   async (productId, { getState, rejectWithValue }) => {
     try {
       const { auth } = getState();
-      await axios.delete(`${API_BASE_URL}/cart/${productId}`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
+      if (!auth.token) {
+        throw new Error('Must be logged in to remove from cart');
+      }
+      
+      // Ensure we have a valid productId
+      if (!productId) {
+        throw new Error('Invalid product ID');
+      }
+      
+      await axiosInstance.delete(`/cart/items/${productId}`);
       return productId;
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to remove from cart');
+      return rejectWithValue(error.response?.data?.message || error.message || 'Failed to remove from cart');
     }
   }
 );
@@ -73,8 +93,9 @@ const cartSlice = createSlice({
       const { productId, quantity } = action.payload;
       const item = state.items.find(item => item.productId === productId);
       if (item) {
-        item.quantity = quantity;
-        state.total = state.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        item.quantity = parseInt(quantity);
+        // Recalculate total after quantity update
+        state.total = state.items.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity)), 0);
       }
     },
   },

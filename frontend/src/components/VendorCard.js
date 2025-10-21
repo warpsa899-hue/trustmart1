@@ -1,21 +1,5 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Card,
-  CardContent,
-  CardMedia,
-  Typography,
-  Rating,
-  Box,
-  Chip,
-  IconButton,
-  Avatar,
-} from '@mui/material';
-import {
-  Store as StoreIcon,
-  Star as StarIcon,
-  Verified as VerifiedIcon,
-} from '@mui/icons-material';
 
 const VendorCard = ({ vendor }) => {
   const navigate = useNavigate();
@@ -27,154 +11,105 @@ const VendorCard = ({ vendor }) => {
   // Use real rating data from vendor model
   const averageRating = vendor.averageRating || 0;
   const ratingCount = vendor.ratingCount || 0;
-  const productCount = vendor.productCount || 0; // This could be passed as a prop or fetched
+  const productCount = vendor.productCount || 0;
+
+  // Star rating component
+  const StarRating = ({ rating }) => {
+    return (
+      <div className="flex items-center space-x-1">
+        {[...Array(5)].map((_, index) => {
+          const filled = index < Math.floor(rating);
+          const halfFilled = index === Math.floor(rating) && rating % 1 >= 0.5;
+          return (
+            <svg
+              key={index}
+              className={`w-4 h-4 ${
+                filled || halfFilled ? 'text-orange-500' : 'text-white/30'
+              }`}
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
-    <Card 
-      sx={{ 
-        height: 420, // Fixed height for uniform cards
-        width: '100%',
-        maxWidth: 320, // Maximum width for larger screens
-        cursor: 'pointer',
-        transition: 'all 0.3s ease',
-        backgroundColor: '#1a237e',
-        color: 'white',
-        display: 'flex',
-        flexDirection: 'column',
-        mx: 'auto', // Center the card horizontally
-        '&:hover': {
-          transform: 'translateY(-4px)',
-          boxShadow: '0 8px 16px rgba(255, 111, 0, 0.2)',
-          backgroundColor: '#283593',
-        }
-      }}
+    <div 
+      className="w-full max-w-80 h-[420px] bg-gray-900 rounded-lg shadow-xl cursor-pointer transition-all duration-300 hover:transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/20 hover:bg-gray-800 flex flex-col mx-auto"
       onClick={handleClick}
     >
-      <Box sx={{ position: 'relative', height: 160, flexShrink: 0 }}>
-        <CardMedia
-          component="div"
-          sx={{
-            height: 120,
-            background: `linear-gradient(135deg, #1a237e 0%, #3f51b5 100%)`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            position: 'relative',
-            objectFit: 'cover'
-          }}
-        >
-          <StoreIcon sx={{ fontSize: 60, color: 'rgba(255,255,255,0.7)' }} />
+      {/* Header Section */}
+      <div className="relative h-40 flex-shrink-0">
+        <div className="h-30 bg-gradient-to-br from-gray-800 to-gray-700 rounded-t-lg flex items-center justify-center relative">
+          {/* Store Icon */}
+          <svg className="w-15 h-15 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-4m-5 0H3m2 0h4M9 7h6m-6 4h6m-6 4h6" />
+          </svg>
+          
+          {/* Verified Badge */}
           {vendor.status === 'active' && (
-            <Chip
-              icon={<VerifiedIcon />}
-              label="Verified"
-              size="small"
-              sx={{
-                position: 'absolute',
-                top: 8,
-                right: 8,
-                backgroundColor: '#4caf50',
-                color: 'white'
-              }}
-            />
+            <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full flex items-center space-x-1">
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span>Verified</span>
+            </div>
           )}
-        </CardMedia>
+        </div>
         
-        <Box 
-          sx={{ 
-            position: 'absolute',
-            bottom: -30,
-            left: 16,
-            zIndex: 1
-          }}
-        >
-          <Avatar
-            sx={{ 
-              width: 60, 
-              height: 60, 
-              backgroundColor: '#ff6f00',
-              fontSize: 24,
-              fontWeight: 'bold',
-              border: '3px solid #1a237e'
-            }}
-          >
+        {/* Avatar */}
+        <div className="absolute bottom-0 left-4 transform translate-y-1/2">
+          <div className="w-15 h-15 bg-orange-500 rounded-full flex items-center justify-center text-white text-xl font-bold border-3 border-gray-900">
             {vendor.name?.charAt(0)?.toUpperCase() || 'V'}
-          </Avatar>
-        </Box>
-      </Box>
+          </div>
+        </div>
+      </div>
 
-      <CardContent sx={{ pt: 5, pb: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 1, fontWeight: 'bold' }}>
+      {/* Content Section */}
+      <div className="pt-8 pb-4 px-4 flex-1 flex flex-col">
+        <h3 className="text-lg font-bold text-white mb-2 truncate">
           {vendor.name || 'Unnamed Vendor'}
-        </Typography>
+        </h3>
         
-        <Typography 
-          variant="body2" 
-          sx={{ 
-            mb: 2, 
-            color: 'rgba(255,255,255,0.8)',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
-            minHeight: 60,
-            flex: 1
-          }}
-        >
+        <p className="text-white/80 text-sm mb-4 line-clamp-3 flex-1 overflow-hidden">
           {vendor.description || 'A trusted vendor offering quality products and excellent service.'}
-        </Typography>
+        </p>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+        {/* Rating Section */}
+        <div className="flex items-center mb-3">
           {ratingCount > 0 ? (
             <>
-              <Rating 
-                value={averageRating} 
-                precision={0.1} 
-                readOnly 
-                size="small"
-                sx={{ 
-                  '& .MuiRating-iconFilled': {
-                    color: '#ff6f00'
-                  },
-                  '& .MuiRating-iconEmpty': {
-                    color: 'rgba(255,255,255,0.3)'
-                  }
-                }}
-              />
-              <Typography variant="body2" sx={{ ml: 1, color: 'rgba(255,255,255,0.7)' }}>
+              <StarRating rating={averageRating} />
+              <span className="ml-2 text-white/70 text-sm">
                 ({ratingCount} {ratingCount === 1 ? 'review' : 'reviews'})
-              </Typography>
+              </span>
             </>
           ) : (
-            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
-              No ratings yet
-            </Typography>
+            <span className="text-white/50 text-sm">No ratings yet</span>
           )}
-        </Box>
+        </div>
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Chip 
-            label={productCount > 0 ? `${productCount} Products` : 'No products yet'}
-            size="small"
-            variant="outlined"
-            sx={{ 
-              borderColor: productCount > 0 ? 'rgba(255,111,0,0.5)' : 'rgba(255,255,255,0.3)',
-              color: productCount > 0 ? '#ff6f00' : 'rgba(255,255,255,0.7)'
-            }}
-          />
-          <Typography 
-            variant="caption" 
-            sx={{ 
-              color: 'rgba(255,255,255,0.6)',
-              fontSize: '0.7rem'
-            }}
+        {/* Footer */}
+        <div className="flex justify-between items-center">
+          <span 
+            className={`text-xs px-2 py-1 rounded border ${
+              productCount > 0 
+                ? 'border-orange-500/50 text-orange-500' 
+                : 'border-white/30 text-white/70'
+            }`}
           >
+            {productCount > 0 ? `${productCount} Products` : 'No products yet'}
+          </span>
+          <span className="text-white/60 text-xs">
             {vendor.status === 'active' ? 'Active' : 'Inactive'}
-          </Typography>
-        </Box>
-      </CardContent>
-    </Card>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 };
 

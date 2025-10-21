@@ -15,13 +15,11 @@ import {
   ListItem,
   ListItemText,
   FormControl,
-  InputLabel,
   Select,
   MenuItem,
   Slider,
   Button,
   Chip,
-  Rating,
   IconButton,
   Container,
   CircularProgress,
@@ -31,7 +29,6 @@ import {
   Search as SearchIcon,
   FilterList as FilterIcon,
   Close as CloseIcon,
-  Star as StarIcon,
   Store as StoreIcon,
 } from '@mui/icons-material';
 
@@ -39,10 +36,10 @@ import { fetchVendors } from '../store/vendorSlice';
 import { fetchProducts, setFilters } from '../store/productSlice';
 import VendorCard from '../components/VendorCard';
 import ProductCard from '../components/ProductCard';
+import theme from '../theme/theme';
 
 const HomePage = ({ filtersOpen, setFiltersOpen }) => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   
   const { list: vendors, isLoading: vendorsLoading, error: vendorsError } = useSelector(state => state.vendors);
   const { list: products, isLoading: productsLoading, error: productsError, filters } = useSelector(state => state.products);
@@ -64,10 +61,14 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
     'Toys & Games'
   ];
 
-  useEffect(() => {
+  const loadData = React.useCallback(() => {
     dispatch(fetchVendors());
     dispatch(fetchProducts({ search: searchTerm, category: selectedCategory }));
-  }, [dispatch]);
+  }, [dispatch, searchTerm, selectedCategory]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleSearch = (value) => {
     setSearchTerm(value);
@@ -97,18 +98,18 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
   const filtersDrawer = (
     <Box sx={{ width: 320, p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h6" sx={{ color: 'white' }}>
+        <Typography variant="h6" sx={{ color: theme.colors.text.primary }}>
           <FilterIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
           Filters
         </Typography>
-        <IconButton onClick={() => setFiltersOpen(false)} sx={{ color: 'white' }}>
+        <IconButton onClick={() => setFiltersOpen(false)} sx={{ color: theme.colors.text.primary }}>
           <CloseIcon />
         </IconButton>
       </Box>
 
       <List>
         <ListItem sx={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Typography variant="subtitle1" sx={{ color: 'white', mb: 2 }}>
+          <Typography variant="subtitle1" sx={{ color: theme.colors.text.primary, mb: 2 }}>
             View Mode
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
@@ -117,6 +118,12 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
               onClick={() => setViewMode('vendors')}
               startIcon={<StoreIcon />}
               fullWidth
+              sx={{
+                backgroundColor: viewMode === 'vendors' ? theme.colors.accent[500] : 'transparent',
+                borderColor: theme.colors.accent[500],
+                color: viewMode === 'vendors' ? 'white' : theme.colors.accent[500],
+                '&:hover': { backgroundColor: viewMode === 'vendors' ? theme.colors.accent[600] : theme.colors.accent[50] }
+              }}
             >
               Vendors
             </Button>
@@ -124,6 +131,12 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
               variant={viewMode === 'products' ? 'contained' : 'outlined'}
               onClick={() => setViewMode('products')}
               fullWidth
+              sx={{
+                backgroundColor: viewMode === 'products' ? theme.colors.accent[500] : 'transparent',
+                borderColor: theme.colors.accent[500],
+                color: viewMode === 'products' ? 'white' : theme.colors.accent[500],
+                '&:hover': { backgroundColor: viewMode === 'products' ? theme.colors.accent[600] : theme.colors.accent[50] }
+              }}
             >
               Products
             </Button>
@@ -131,14 +144,18 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
         </ListItem>
 
         <ListItem sx={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Typography variant="subtitle1" sx={{ color: 'white', mb: 2 }}>
+          <Typography variant="subtitle1" sx={{ color: theme.colors.text.primary, mb: 2 }}>
             Category
           </Typography>
           <FormControl fullWidth>
             <Select
               value={selectedCategory}
               onChange={(e) => handleCategoryFilter(e.target.value)}
-              sx={{ color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' } }}
+              sx={{ 
+                color: theme.colors.text.primary, 
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary[400] },
+                '& .MuiSvgIcon-root': { color: theme.colors.text.primary }
+              }}
             >
               <MenuItem value="">All Categories</MenuItem>
               {categories.map(category => (
@@ -151,7 +168,7 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
         </ListItem>
 
         <ListItem sx={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Typography variant="subtitle1" sx={{ color: 'white', mb: 2 }}>
+          <Typography variant="subtitle1" sx={{ color: theme.colors.text.primary, mb: 2 }}>
             Price Range
           </Typography>
           <Slider
@@ -160,27 +177,31 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
             valueLabelDisplay="auto"
             min={0}
             max={1000}
-            sx={{ color: '#ff6f00' }}
+            sx={{ color: theme.colors.accent[500] }}
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-            <Typography variant="caption" sx={{ color: 'white' }}>
-              ${priceRange[0]}
+            <Typography variant="caption" sx={{ color: theme.colors.text.primary }}>
+              R{priceRange[0]}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'white' }}>
-              ${priceRange[1]}
+            <Typography variant="caption" sx={{ color: theme.colors.text.primary }}>
+              R{priceRange[1]}
             </Typography>
           </Box>
         </ListItem>
 
         <ListItem sx={{ flexDirection: 'column', alignItems: 'stretch' }}>
-          <Typography variant="subtitle1" sx={{ color: 'white', mb: 2 }}>
+          <Typography variant="subtitle1" sx={{ color: theme.colors.text.primary, mb: 2 }}>
             Sort By
           </Typography>
           <FormControl fullWidth>
             <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              sx={{ color: 'white', '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' } }}
+              sx={{ 
+                color: theme.colors.text.primary, 
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.colors.primary[400] },
+                '& .MuiSvgIcon-root': { color: theme.colors.text.primary }
+              }}
             >
               <MenuItem value="name">Name</MenuItem>
               <MenuItem value="rating">Rating</MenuItem>
@@ -194,7 +215,15 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
             variant="outlined" 
             onClick={clearFilters}
             fullWidth
-            sx={{ mt: 2 }}
+            sx={{ 
+              mt: 2,
+              borderColor: theme.colors.accent[500],
+              color: theme.colors.accent[500],
+              '&:hover': {
+                borderColor: theme.colors.accent[600],
+                backgroundColor: theme.colors.accent[50]
+              }
+            }}
           >
             Clear All Filters
           </Button>
@@ -215,21 +244,22 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon sx={{ color: 'white' }} />
+                <SearchIcon sx={{ color: theme.colors.primary[600] }} />
               </InputAdornment>
             ),
           }}
           sx={{
             '& .MuiOutlinedInput-root': {
-              color: 'white',
+              backgroundColor: theme.colors.background.white,
+              color: theme.colors.text.dark,
               '& fieldset': {
-                borderColor: 'rgba(255, 255, 255, 0.3)',
+                borderColor: theme.colors.primary[300],
               },
               '&:hover fieldset': {
-                borderColor: 'rgba(255, 255, 255, 0.5)',
+                borderColor: theme.colors.accent[400],
               },
               '&.Mui-focused fieldset': {
-                borderColor: '#ff6f00',
+                borderColor: theme.colors.accent[500],
               },
             },
           }}
@@ -239,7 +269,7 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
       {/* Active Filters */}
       {(searchTerm || selectedCategory) && (
         <Box sx={{ mb: 3 }}>
-          <Typography variant="subtitle2" sx={{ color: 'white', mb: 1 }}>
+          <Typography variant="subtitle2" sx={{ color: theme.colors.text.dark, mb: 1, fontWeight: 600 }}>
             Active Filters:
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -265,7 +295,20 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
 
       {/* Error Messages */}
       {(vendorsError || productsError) && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert 
+          severity="error" 
+          sx={{ mb: 3 }}
+          action={
+            <Button 
+              color="inherit" 
+              size="small" 
+              onClick={loadData}
+              sx={{ fontWeight: 'bold' }}
+            >
+              RETRY
+            </Button>
+          }
+        >
           {vendorsError || productsError}
         </Alert>
       )}
@@ -273,7 +316,7 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
       {/* Content */}
       {viewMode === 'vendors' ? (
         <Box>
-          <Typography variant="h4" sx={{ color: 'white', mb: 3 }}>
+          <Typography variant="h4" sx={{ color: theme.colors.text.dark, fontWeight: 'bold', mb: 3 }}>
             <StoreIcon sx={{ mr: 1, verticalAlign: 'middle' }} />
             Featured Vendors
           </Typography>
@@ -282,9 +325,25 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
               <CircularProgress />
             </Box>
+          ) : vendorsError ? (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary, mb: 2 }}>
+                Failed to load vendors
+              </Typography>
+              <Button 
+                variant="contained" 
+                onClick={loadData}
+                sx={{
+                  backgroundColor: theme.colors.accent[500],
+                  '&:hover': { backgroundColor: theme.colors.accent[600] }
+                }}
+              >
+                Retry
+              </Button>
+            </Box>
           ) : filteredVendors.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary }}>
                 No vendors found matching your criteria
               </Typography>
             </Box>
@@ -314,7 +373,7 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
         </Box>
       ) : (
         <Box>
-          <Typography variant="h4" sx={{ color: 'white', mb: 3 }}>
+          <Typography variant="h4" sx={{ color: theme.colors.text.dark, fontWeight: 'bold', mb: 3 }}>
             All Products
           </Typography>
           
@@ -322,9 +381,25 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
               <CircularProgress />
             </Box>
+          ) : productsError ? (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary, mb: 2 }}>
+                Failed to load products
+              </Typography>
+              <Button 
+                variant="contained" 
+                onClick={loadData}
+                sx={{
+                  backgroundColor: theme.colors.accent[500],
+                  '&:hover': { backgroundColor: theme.colors.accent[600] }
+                }}
+              >
+                Retry
+              </Button>
+            </Box>
           ) : products.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary }}>
                 No products found matching your criteria
               </Typography>
             </Box>
@@ -347,8 +422,8 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
         onClose={() => setFiltersOpen(false)}
         sx={{
           '& .MuiDrawer-paper': {
-            backgroundColor: '#1a237e',
-            color: 'white'
+            backgroundColor: theme.colors.background.main,
+            color: theme.colors.text.primary
           }
         }}
       >

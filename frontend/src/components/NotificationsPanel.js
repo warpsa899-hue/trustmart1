@@ -46,7 +46,7 @@ const NotificationsPanel = ({ open, onClose }) => {
       case 'error':
         return <ErrorIcon sx={{ color: '#f44336' }} />;
       default:
-        return <InfoIcon sx={{ color: '#2196f3' }} />;
+        return <InfoIcon sx={{ color: '#718096' }} />;
     }
   };
 
@@ -59,7 +59,7 @@ const NotificationsPanel = ({ open, onClose }) => {
       case 'error':
         return 'rgba(244, 67, 54, 0.1)';
       default:
-        return 'rgba(33, 150, 243, 0.1)';
+        return 'rgba(113, 128, 150, 0.1)';
     }
   };
 
@@ -98,7 +98,7 @@ const NotificationsPanel = ({ open, onClose }) => {
       sx={{
         '& .MuiDrawer-paper': {
           width: 400,
-          backgroundColor: '#1a237e',
+          backgroundColor: '#2d3748',
           color: 'white'
         }
       }}
@@ -110,7 +110,7 @@ const NotificationsPanel = ({ open, onClose }) => {
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'space-between',
-          backgroundColor: '#0d1b69'
+          backgroundColor: '#1a202c'
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <NotificationsIcon sx={{ color: '#ff6f00' }} />
@@ -201,7 +201,7 @@ const NotificationsPanel = ({ open, onClose }) => {
                         notification.type === 'success' ? '#4caf50' :
                         notification.type === 'warning' ? '#ff9800' :
                         notification.type === 'error' ? '#f44336' :
-                        '#2196f3'
+                        '#718096'
                       }`,
                       '&:hover': {
                         backgroundColor: 'rgba(255, 255, 255, 0.05)'

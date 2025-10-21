@@ -19,8 +19,6 @@ import {
 import {
   ShoppingBag as OrderIcon,
   CheckCircle as DeliveredIcon,
-  LocalShipping as ShippingIcon,
-  Payment as PaymentIcon,
   Security as EscrowIcon,
 } from '@mui/icons-material';
 
@@ -41,9 +39,9 @@ const OrdersPage = () => {
   const getStatusColor = (status) => {
     switch (status) {
       case 'pending': return '#ff9800';
-      case 'confirmed': return '#2196f3';
-      case 'processing': return '#673ab7';
-      case 'shipped': return '#3f51b5';
+      case 'confirmed': return '#718096';
+      case 'processing': return '#805ad5';
+      case 'shipped': return '#718096';
       case 'delivered': return '#4caf50';
       case 'cancelled': return '#f44336';
       default: return '#757575';
@@ -63,7 +61,7 @@ const OrdersPage = () => {
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
       <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ color: 'white', mb: 1 }}>
+        <Typography variant="h4" sx={{ color: 'white', mb: 1, fontWeight: 'bold' }}>
           My Orders
         </Typography>
         <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.7)' }}>
@@ -91,7 +89,7 @@ const OrdersPage = () => {
         <Grid container spacing={3}>
           {orders.map((order) => (
             <Grid item xs={12} key={order._id}>
-              <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+              <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
                 <CardContent>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
                     <Box>
@@ -123,8 +121,8 @@ const OrdersPage = () => {
                     icon={<EscrowIcon />}
                     sx={{ 
                       mb: 3,
-                      backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                      color: '#2196f3'
+                      backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                      color: '#ff6f00'
                     }}
                   >
                     <Typography variant="body2">

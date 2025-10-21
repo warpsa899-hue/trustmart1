@@ -1,16 +1,40 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import axiosInstance from '../config/axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:4000/api/v1';
+// Helper function for retry logic
+const retryRequest = async (fn, retries = 3, delay = 1000) => {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (i === retries - 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, delay * (i + 1)));
+    }
+  }
+};
 
 export const fetchVendors = createAsyncThunk(
   'vendors/fetchVendors',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await axios.get(`${API_BASE_URL}/vendors`);
-      return res.data?.vendors || res.data;
-    } catch (e) {
-      return rejectWithValue(e.response?.data?.message || 'Failed to fetch vendors');
+      const response = await retryRequest(async () => {
+        return await axiosInstance.get('/vendors');
+      });
+      
+      const data = response.data;
+      
+      if (data.success === false) {
+        throw new Error(data.message || 'Failed to fetch vendors');
+      }
+      
+      return data.vendors || data.data || data || [];
+    } catch (error) {
+      console.error('Vendor fetch error:', error);
+      return rejectWithValue(
+        error.response?.data?.message || 
+        error.message || 
+        'Failed to fetch vendors. Please check your connection.'
+      );
     }
   }
 );

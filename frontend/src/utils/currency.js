@@ -1,41 +1,36 @@
-// Currency utility functions and constants
+// Currency utility functions and constants - South African Rand only
 export const CURRENCIES = {
   ZAR: { code: 'ZAR', symbol: 'R', name: 'South African Rand' },
-  USD: { code: 'USD', symbol: '$', name: 'US Dollar' },
-  EUR: { code: 'EUR', symbol: '€', name: 'Euro' },
 };
 
 export const DEFAULT_CURRENCY = 'ZAR';
 
-// Exchange rates (in a real app, these would come from an API)
-export const EXCHANGE_RATES = {
-  ZAR: { USD: 0.054, EUR: 0.051, ZAR: 1 },
-  USD: { ZAR: 18.5, EUR: 0.94, USD: 1 },
-  EUR: { ZAR: 19.6, USD: 1.06, EUR: 1 },
-};
-
-export const formatCurrency = (amount, currencyCode = DEFAULT_CURRENCY) => {
-  const currency = CURRENCIES[currencyCode];
-  if (!currency) return `${amount}`;
+// Since we only use ZAR, no exchange rates needed
+export const formatCurrency = (amount) => {
+  if (typeof amount !== 'number' || isNaN(amount)) return 'R0.00';
   
-  // Format number with appropriate decimal places
+  // Format number with South African locale
   const formattedAmount = new Intl.NumberFormat('en-ZA', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
   
-  return `${currency.symbol}${formattedAmount}`;
+  return `R${formattedAmount}`;
 };
 
-export const convertCurrency = (amount, fromCurrency, toCurrency) => {
-  if (fromCurrency === toCurrency) return amount;
-  
-  const rate = EXCHANGE_RATES[fromCurrency]?.[toCurrency];
-  if (!rate) return amount;
-  
-  return amount * rate;
+// Simplified since we only use one currency
+export const getCurrencySymbol = () => {
+  return 'R';
 };
 
-export const getCurrencySymbol = (currencyCode) => {
-  return CURRENCIES[currencyCode]?.symbol || currencyCode;
+// Helper function to parse currency input
+export const parseCurrency = (currencyString) => {
+  if (typeof currencyString === 'number') return currencyString;
+  if (typeof currencyString === 'string') {
+    // Remove currency symbol and parse
+    const cleaned = currencyString.replace(/[^0-9.-]/g, '');
+    const parsed = parseFloat(cleaned);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+  return 0;
 };

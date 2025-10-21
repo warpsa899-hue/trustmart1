@@ -1,25 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
-import {
-  Container,
-  Paper,
-  TextField,
-  Button,
-  Typography,
-  Box,
-  Alert,
-  CircularProgress,
-  Divider,
-  Link as MuiLink,
-} from '@mui/material';
-import {
-  Login as LoginIcon,
-  Email as EmailIcon,
-  Lock as LockIcon,
-} from '@mui/icons-material';
-
 import { login, clearError } from '../store/authSlice';
 
 const LoginPage = () => {
@@ -45,167 +27,146 @@ const LoginPage = () => {
   };
 
   return (
-    <Container component="main" maxWidth="sm" sx={{ py: 8 }}>
-      <Paper 
-        elevation={6}
-        sx={{ 
-          p: 4, 
-          backgroundColor: '#1a237e', 
-          color: 'white',
-          borderRadius: 2
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
-          <LoginIcon sx={{ fontSize: 60, color: '#ff6f00', mb: 2 }} />
-          <Typography component="h1" variant="h4" sx={{ mb: 1, fontWeight: 'bold' }}>
-            Sign In
-          </Typography>
-          <Typography variant="body1" sx={{ mb: 4, color: 'rgba(255,255,255,0.8)', textAlign: 'center' }}>
-            Welcome back! Please sign in to your account
-          </Typography>
-
-          {error && (
-            <Alert 
-              severity="error" 
-              sx={{ 
-                width: '100%', 
-                mb: 3,
-                backgroundColor: 'rgba(244, 67, 54, 0.1)',
-                color: '#f44336',
-                '& .MuiAlert-icon': { color: '#f44336' }
-              }}
-            >
-              {error}
-            </Alert>
-          )}
-
-          <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ mt: 1, width: '100%' }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="email"
-              label="Email Address"
-              autoComplete="email"
-              autoFocus
-              {...register('email', {
-                required: 'Email is required',
-                pattern: {
-                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                  message: 'Invalid email address'
-                }
-              })}
-              error={!!errors.email}
-              helperText={errors.email?.message}
-              InputProps={{
-                startAdornment: <EmailIcon sx={{ color: 'rgba(255,255,255,0.7)', mr: 1 }} />,
-                style: { color: 'white' }
-              }}
-              sx={{
-                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                '& .MuiOutlinedInput-root': {
-                  '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                  '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                  '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                },
-              }}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
-              {...register('password', {
-                required: 'Password is required',
-                minLength: {
-                  value: 6,
-                  message: 'Password must be at least 6 characters'
-                }
-              })}
-              error={!!errors.password}
-              helperText={errors.password?.message}
-              InputProps={{
-                startAdornment: <LockIcon sx={{ color: 'rgba(255,255,255,0.7)', mr: 1 }} />,
-                style: { color: 'white' }
-              }}
-              sx={{
-                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-                '& .MuiOutlinedInput-root': {
-                  '& fieldset': { borderColor: 'rgba(255,255,255,0.3)' },
-                  '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.5)' },
-                  '&.Mui-focused fieldset': { borderColor: '#ff6f00' },
-                },
-              }}
-            />
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md mx-auto">
+        <div className="bg-gray-900 rounded-lg shadow-xl p-8">
+          <div className="flex flex-col items-center">
+            {/* Login Icon */}
+            <div className="w-16 h-16 bg-orange-500 rounded-full flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
+            </div>
             
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              disabled={isLoading}
-              sx={{
-                mt: 3,
-                mb: 2,
-                py: 1.5,
-                backgroundColor: '#ff6f00',
-                '&:hover': { backgroundColor: '#e65100' },
-                '&:disabled': { backgroundColor: 'rgba(255,255,255,0.12)' }
-              }}
-            >
-              {isLoading ? (
-                <CircularProgress size={24} color="inherit" />
-              ) : (
-                'Sign In'
-              )}
-            </Button>
+            <h1 className="text-3xl font-bold text-white mb-2">
+              Sign In
+            </h1>
+            <p className="text-white/80 text-center mb-6">
+              Welcome back! Please sign in to your account
+            </p>
 
-            <Box sx={{ textAlign: 'center', mt: 2 }}>
-              <MuiLink
-                component={Link}
-                to="/forgot-password"
-                sx={{ 
-                  color: '#ff6f00', 
-                  textDecoration: 'none',
-                  '&:hover': { textDecoration: 'underline' }
-                }}
+            {error && (
+              <div className="w-full bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-6">
+                <div className="flex items-center">
+                  <svg className="w-5 h-5 text-red-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="text-red-400 text-sm">{error}</p>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
+              {/* Email Field */}
+              <div>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                    </svg>
+                  </div>
+                  <input
+                    type="email"
+                    id="email"
+                    placeholder="Email Address"
+                    autoComplete="email"
+                    autoFocus
+                    className={`w-full pl-10 pr-3 py-3 bg-transparent border rounded-lg text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors ${
+                      errors.email ? 'border-red-500' : 'border-white/30 hover:border-white/50'
+                    }`}
+                    {...register('email', {
+                      required: 'Email is required',
+                      pattern: {
+                        value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                        message: 'Invalid email address'
+                      }
+                    })}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>
+                )}
+              </div>
+
+              {/* Password Field */}
+              <div>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg className="w-5 h-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <input
+                    type="password"
+                    id="password"
+                    placeholder="Password"
+                    autoComplete="current-password"
+                    className={`w-full pl-10 pr-3 py-3 bg-transparent border rounded-lg text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors ${
+                      errors.password ? 'border-red-500' : 'border-white/30 hover:border-white/50'
+                    }`}
+                    {...register('password', {
+                      required: 'Password is required',
+                      minLength: {
+                        value: 6,
+                        message: 'Password must be at least 6 characters'
+                      }
+                    })}
+                  />
+                </div>
+                {errors.password && (
+                  <p className="mt-1 text-sm text-red-400">{errors.password.message}</p>
+                )}
+              </div>
+            
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-white/20 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-gray-900 mt-6"
               >
-                Forgot password?
-              </MuiLink>
-            </Box>
+                {isLoading ? (
+                  <div className="flex items-center justify-center">
+                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Signing In...
+                  </div>
+                ) : (
+                  'Sign In'
+                )}
+              </button>
 
-            <Divider sx={{ my: 3, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-                Don't have an account?{' '}
-                <MuiLink
-                  component={Link}
-                  to="/register"
-                  sx={{ 
-                    color: '#ff6f00',
-                    textDecoration: 'none',
-                    fontWeight: 'bold',
-                    '&:hover': { textDecoration: 'underline' }
-                  }}
+              <div className="text-center mt-4">
+                <Link
+                  to="/forgot-password"
+                  className="text-orange-500 hover:text-orange-400 text-sm transition-colors"
                 >
-                  Sign up here
-                </MuiLink>
-              </Typography>
-            </Box>
+                  Forgot password?
+                </Link>
+              </div>
 
-          </Box>
-        </Box>
-      </Paper>
-    </Container>
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/10"></div>
+                </div>
+              </div>
+
+              <div className="text-center">
+                <p className="text-white/70 text-sm">
+                  Don't have an account?{' '}
+                  <Link
+                    to="/register"
+                    className="text-orange-500 hover:text-orange-400 font-semibold transition-colors"
+                  >
+                    Sign up here
+                  </Link>
+                </p>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

@@ -79,6 +79,7 @@ router.get('/me', authGuard, walletController.getMyWallet);
  *       201:
  *         description: Top-up successful
  */
-router.post('/topup', authGuard, walletController.topup);
+router.post('/fund', authGuard, walletController.fundWallet);
+router.post('/withdraw', authGuard, walletController.withdrawWallet);
 
 module.exports = router;

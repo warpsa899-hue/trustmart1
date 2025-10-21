@@ -2,33 +2,42 @@ const nodemailer = require('nodemailer');
 
 // Create email transporter
 const createTransporter = () => {
-  if (process.env.NODE_ENV === 'production') {
-    // Production: Use your email service provider (e.g., SendGrid, Mailgun)
-    return nodemailer.createTransporter({
-      service: 'gmail', // or your preferred service
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
+  // Validate environment variables
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    console.error('Email configuration missing: EMAIL_USER or EMAIL_PASS not set');
+    throw new Error('Email configuration missing');
   }
-  // Development: Use Ethereal email for testing
+
+  console.log('Creating email transporter with user:', process.env.EMAIL_USER);
+
+  // Use Gmail SMTP for both development and production
   return nodemailer.createTransporter({
-    host: 'smtp.ethereal.email',
+    host: 'smtp.gmail.com',
     port: 587,
+    secure: false, // true for 465, false for other ports
     auth: {
-      user: process.env.ETHEREAL_USER || 'ethereal.user@ethereal.email',
-      pass: process.env.ETHEREAL_PASS || 'ethereal.pass',
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS.replace(/"/g, ''), // Remove quotes if present
     },
+    tls: {
+      rejectUnauthorized: false
+    }
   });
 };
 
 exports.sendPasswordResetEmail = async (email, name, resetURL) => {
   try {
+    console.log('Attempting to send password reset email to:', email);
+    console.log('Reset URL:', resetURL);
+    
     const transporter = createTransporter();
 
+    // Verify transporter connection
+    await transporter.verify();
+    console.log('Email transporter verified successfully');
+
     const mailOptions = {
-      from: process.env.FROM_EMAIL || 'noreply@trustmart.com',
+      from: `TrustMart <${process.env.EMAIL_USER}>`,
       to: email,
       subject: 'Reset Your TrustMart Password',
       html: `
@@ -83,14 +92,25 @@ exports.sendPasswordResetEmail = async (email, name, resetURL) => {
 
     const info = await transporter.sendMail(mailOptions);
 
+    console.log('✅ Password reset email sent successfully to:', email);
+    console.log('Message ID:', info.messageId);
+    
     if (process.env.NODE_ENV !== 'production') {
-      console.log('Email sent to:', email);
       console.log('Preview URL:', nodemailer.getTestMessageUrl(info));
     }
 
     return true;
   } catch (error) {
-    console.error('Email sending failed:', error);
-    throw new Error('Failed to send email');
+    console.error('❌ Email sending failed:', error.message);
+    console.error('Full error:', error);
+    
+    // Provide more specific error messages
+    if (error.code === 'EAUTH') {
+      throw new Error('Email authentication failed. Please check EMAIL_USER and EMAIL_PASS in .env');
+    } else if (error.code === 'ECONNECTION') {
+      throw new Error('Could not connect to email server. Please check your internet connection.');
+    }
+    
+    throw new Error(`Failed to send email: ${error.message}`);
   }
 };

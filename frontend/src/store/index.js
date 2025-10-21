@@ -5,6 +5,7 @@ import vendorSlice from './vendorSlice';
 import productSlice from './productSlice';
 import orderSlice from './orderSlice';
 import notificationSlice from './notificationSlice';
+import messageSlice from './messageSlice';
 
 export const store = configureStore({
   reducer: {
@@ -14,6 +15,7 @@ export const store = configureStore({
     products: productSlice,
     orders: orderSlice,
     notifications: notificationSlice,
+    messages: messageSlice,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
@@ -23,5 +25,3 @@ export const store = configureStore({
     }),
 });
 
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;

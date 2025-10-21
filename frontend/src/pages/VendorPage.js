@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Container,
@@ -17,6 +17,12 @@ import {
   CircularProgress,
   Alert,
   Divider,
+  TextField,
+  InputAdornment,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import {
   Store as StoreIcon,
@@ -25,16 +31,21 @@ import {
   Email as EmailIcon,
   Phone as PhoneIcon,
   LocationOn as LocationIcon,
+  Search as SearchIcon,
+  FilterList as FilterIcon,
+  ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 
 import { fetchProducts } from '../store/productSlice';
 import ProductCard from '../components/ProductCard';
 import axios from 'axios';
+import theme from '../theme/theme';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:4000/api/v1';
 
 const VendorPage = () => {
   const { vendorId } = useParams();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   
   // We'll use local state for products now instead of global state
@@ -45,6 +56,11 @@ const VendorPage = () => {
   const [productsLoading, setProductsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
+  
+  // Search and filter states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
 
   // Use real data from vendor and calculate join date
   const averageRating = vendor?.averageRating || 0;
@@ -60,18 +76,23 @@ const VendorPage = () => {
         const vendorData = vendorResponse.data.vendor || vendorResponse.data;
         setVendor(vendorData);
         
-        // Only fetch products if vendor status is active
-        if (vendorData.status === 'active') {
-          setProductsLoading(true);
-          try {
-            const productsResponse = await axios.get(`${API_BASE_URL}/vendors/${vendorId}/products`);
-            setVendorProducts(productsResponse.data.products || []);
-          } catch (productErr) {
-            console.warn('Failed to fetch vendor products:', productErr.message);
-            setVendorProducts([]);
-          }
-          setProductsLoading(false);
+        // Fetch products regardless of vendor status for debugging
+        console.log('Vendor status:', vendorData.status);
+        console.log('Fetching products for vendor:', vendorId);
+        
+        setProductsLoading(true);
+        try {
+          const productsResponse = await axios.get(`${API_BASE_URL}/vendors/${vendorId}/products`);
+          console.log('Products API response:', productsResponse.data);
+          const products = productsResponse.data.products || [];
+          console.log('Products fetched:', products.length);
+          setVendorProducts(products);
+        } catch (productErr) {
+          console.error('Failed to fetch vendor products:', productErr);
+          console.error('Error details:', productErr.response?.data);
+          setVendorProducts([]);
         }
+        setProductsLoading(false);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to fetch vendor details');
       } finally {
@@ -87,29 +108,73 @@ const VendorPage = () => {
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
+  
+  // Get unique categories from products
+  const categories = useMemo(() => {
+    const cats = vendorProducts.map(p => p.category).filter(Boolean);
+    return ['all', ...new Set(cats)];
+  }, [vendorProducts]);
+  
+  // Filter and sort products
+  const filteredProducts = useMemo(() => {
+    let filtered = [...vendorProducts];
+    
+    // Apply search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(product => 
+        product.name?.toLowerCase().includes(query) ||
+        product.title?.toLowerCase().includes(query) ||
+        product.description?.toLowerCase().includes(query) ||
+        product.category?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Apply category filter
+    if (categoryFilter !== 'all') {
+      filtered = filtered.filter(product => product.category === categoryFilter);
+    }
+    
+    // Apply sorting
+    switch (sortBy) {
+      case 'price-low':
+        filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
+        break;
+      case 'price-high':
+        filtered.sort((a, b) => (b.price || 0) - (a.price || 0));
+        break;
+      case 'name':
+        filtered.sort((a, b) => (a.name || a.title || '').localeCompare(b.name || b.title || ''));
+        break;
+      case 'newest':
+      default:
+        filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        break;
+    }
+    
+    return filtered;
+  }, [vendorProducts, searchQuery, categoryFilter, sortBy]);
 
   if (loading) {
     return (
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-          <CircularProgress />
-        </Box>
+      <Container maxWidth="xl" sx={{ py: 4, minHeight: '100vh', backgroundColor: theme.colors.background.grey, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <CircularProgress sx={{ color: theme.colors.accent[500] }} size={60} />
       </Container>
     );
   }
 
   if (error) {
     return (
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Alert severity="error">{error}</Alert>
+      <Container maxWidth="xl" sx={{ py: 4, minHeight: '100vh', backgroundColor: theme.colors.background.grey }}>
+        <Alert severity="error" sx={{ backgroundColor: theme.colors.background.white }}>{error}</Alert>
       </Container>
     );
   }
 
   if (!vendor) {
     return (
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Alert severity="info">Vendor not found</Alert>
+      <Container maxWidth="xl" sx={{ py: 4, minHeight: '100vh', backgroundColor: theme.colors.background.grey }}>
+        <Alert severity="info" sx={{ backgroundColor: theme.colors.background.white }}>Vendor not found</Alert>
       </Container>
     );
   }
@@ -117,13 +182,28 @@ const VendorPage = () => {
   // Product filtering is now handled by the new API endpoint
 
   return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
+    <Container maxWidth="xl" sx={{ py: 4, minHeight: '100vh', backgroundColor: theme.colors.background.grey }}>
+      {/* Back Button */}
+      <Button
+        startIcon={<ArrowBackIcon />}
+        onClick={() => navigate(-1)}
+        sx={{ 
+          mb: 3, 
+          color: theme.colors.text.primary,
+          '&:hover': { 
+            backgroundColor: theme.colors.primary[700] 
+          }
+        }}
+      >
+        Back
+      </Button>
+      
       {/* Vendor Header */}
-      <Card sx={{ mb: 4, backgroundColor: '#1a237e', color: 'white' }}>
+      <Card sx={{ mb: 4, backgroundColor: theme.colors.background.main, color: 'white' }}>
         <Box
           sx={{
             height: 200,
-            background: 'linear-gradient(135deg, #1a237e 0%, #3f51b5 100%)',
+            background: `linear-gradient(135deg, ${theme.colors.primary[800]} 0%, ${theme.colors.primary[700]} 100%)`,
             position: 'relative',
           }}
         >
@@ -141,7 +221,7 @@ const VendorPage = () => {
               sx={{
                 width: 100,
                 height: 100,
-                backgroundColor: '#ff6f00',
+                backgroundColor: theme.colors.primary[700],
                 fontSize: 36,
                 fontWeight: 'bold',
                 border: '4px solid white',
@@ -211,18 +291,24 @@ const VendorPage = () => {
           value={activeTab}
           onChange={handleTabChange}
           sx={{
+            backgroundColor: theme.colors.background.white,
+            borderRadius: theme.borderRadius.md,
+            padding: 1,
             '& .MuiTab-root': {
-              color: 'rgba(255,255,255,0.7)',
+              color: theme.colors.text.tertiary,
+              fontWeight: 500,
               '&.Mui-selected': {
-                color: '#ff6f00',
+                color: theme.colors.accent[600],
+                fontWeight: 600,
               },
             },
             '& .MuiTabs-indicator': {
-              backgroundColor: '#ff6f00',
+              backgroundColor: theme.colors.accent[500],
+              height: 3,
             },
           }}
         >
-          <Tab label={`Products (${vendorProducts.length})`} />
+          <Tab label={`Products (${filteredProducts.length}/${vendorProducts.length})`} />
           <Tab label="About" />
           <Tab label="Reviews" />
         </Tabs>
@@ -231,66 +317,172 @@ const VendorPage = () => {
       {/* Tab Content */}
       {activeTab === 0 && (
         <Box>
-          <Typography variant="h5" sx={{ color: 'white', mb: 3 }}>
-            Products from {vendor.name}
-          </Typography>
+          <Box sx={{ mb: 4 }}>
+            <Typography variant="h5" sx={{ color: theme.colors.text.dark, fontWeight: 'bold', mb: 3 }}>
+              Products from {vendor.name}
+            </Typography>
+            
+            {/* Search and Filter Controls */}
+            <Card sx={{ backgroundColor: theme.colors.background.white, p: 2.5, mb: 3 }}>
+              <Grid container spacing={2} alignItems="center">
+                {/* Search Field */}
+                <Grid item xs={12} md={5}>
+                  <TextField
+                    fullWidth
+                    placeholder="Search products..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ color: theme.colors.primary[600] }} />
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        backgroundColor: theme.colors.primary[100],
+                        '& fieldset': { borderColor: theme.colors.primary[300] },
+                        '&:hover fieldset': { borderColor: theme.colors.accent[400] },
+                        '&.Mui-focused fieldset': { borderColor: theme.colors.accent[500] },
+                      },
+                      '& .MuiInputBase-input': {
+                        color: theme.colors.text.dark,
+                      },
+                      '& .MuiInputBase-input::placeholder': {
+                        color: theme.colors.text.secondary,
+                        opacity: 1,
+                      },
+                    }}
+                  />
+                </Grid>
+                
+                {/* Category Filter */}
+                <Grid item xs={12} sm={6} md={3.5}>
+                  <FormControl fullWidth>
+                    <InputLabel sx={{ color: theme.colors.text.secondary, '&.Mui-focused': { color: theme.colors.accent[500] } }}>Category</InputLabel>
+                    <Select
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      label="Category"
+                      sx={{
+                        backgroundColor: theme.colors.primary[100],
+                        color: theme.colors.text.dark,
+                        '& fieldset': { borderColor: theme.colors.primary[300] },
+                        '&:hover fieldset': { borderColor: theme.colors.accent[400] },
+                        '&.Mui-focused fieldset': { borderColor: theme.colors.accent[500] },
+                      }}
+                    >
+                      {categories.map(cat => (
+                        <MenuItem key={cat} value={cat}>
+                          {cat === 'all' ? 'All Categories' : cat}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                
+                {/* Sort By */}
+                <Grid item xs={12} sm={6} md={3.5}>
+                  <FormControl fullWidth>
+                    <InputLabel sx={{ color: theme.colors.text.secondary, '&.Mui-focused': { color: theme.colors.accent[500] } }}>Sort By</InputLabel>
+                    <Select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      label="Sort By"
+                      sx={{
+                        backgroundColor: theme.colors.primary[100],
+                        color: theme.colors.text.dark,
+                        '& fieldset': { borderColor: theme.colors.primary[300] },
+                        '&:hover fieldset': { borderColor: theme.colors.accent[400] },
+                        '&.Mui-focused fieldset': { borderColor: theme.colors.accent[500] },
+                      }}
+                    >
+                      <MenuItem value="newest">Newest First</MenuItem>
+                      <MenuItem value="price-low">Price: Low to High</MenuItem>
+                      <MenuItem value="price-high">Price: High to Low</MenuItem>
+                      <MenuItem value="name">Name: A to Z</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
+              </Grid>
+              
+              {/* Results Count */}
+              <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
+                  {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} found
+                </Typography>
+                {(searchQuery || categoryFilter !== 'all') && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCategoryFilter('all');
+                    }}
+                    sx={{ color: theme.colors.accent[500], fontWeight: 600 }}
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </Box>
+            </Card>
+          </Box>
           
-          {vendor.status !== 'active' ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.7)', mb: 2 }}>
-                Store Currently Inactive
+          {filteredProducts.length === 0 && vendorProducts.length === 0 && !productsLoading ? (
+            <Box sx={{ textAlign: 'center', py: 8, backgroundColor: theme.colors.background.white, borderRadius: theme.borderRadius.lg }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary, mb: 2 }}>
+                No products yet
               </Typography>
-              <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
-                This vendor's store is not currently active.
+              <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
+                This vendor hasn't listed any products yet. Check back later!
+              </Typography>
+            </Box>
+          ) : filteredProducts.length === 0 && vendorProducts.length > 0 ? (
+            <Box sx={{ textAlign: 'center', py: 8, backgroundColor: theme.colors.background.white, borderRadius: theme.borderRadius.lg }}>
+              <Typography variant="h6" sx={{ color: theme.colors.text.tertiary, mb: 2 }}>
+                No products found
+              </Typography>
+              <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
+                Try adjusting your search or filter criteria
               </Typography>
             </Box>
           ) : productsLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : vendorProducts.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 8 }}>
-              <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.7)', mb: 2 }}>
-                No products yet
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
-                This vendor hasn't listed any products yet. Check back later!
-              </Typography>
+              <CircularProgress sx={{ color: theme.colors.accent[500] }} />
             </Box>
           ) : (
-            <Grid 
-              container 
-              spacing={3}
+            <Box 
               sx={{
                 display: 'grid',
                 gridTemplateColumns: {
-                  xs: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  sm: 'repeat(auto-fit, minmax(300px, 1fr))',
-                  md: 'repeat(auto-fit, minmax(320px, 1fr))'
+                  xs: 'repeat(auto-fill, minmax(180px, 1fr))',
+                  sm: 'repeat(auto-fill, minmax(200px, 1fr))',
+                  md: 'repeat(auto-fill, minmax(220px, 1fr))',
+                  lg: 'repeat(auto-fill, minmax(240px, 1fr))'
                 },
-                gap: 3,
-                justifyContent: 'center'
+                gap: 2,
+                pb: 4
               }}
             >
-              {vendorProducts.map((product) => (
+              {filteredProducts.map((product) => (
                 <ProductCard key={product._id || product.id} product={product} />
               ))}
-            </Grid>
+            </Box>
           )}
         </Box>
       )}
 
       {activeTab === 1 && (
         <Box>
-          <Typography variant="h5" sx={{ color: 'white', mb: 3 }}>
+          <Typography variant="h5" sx={{ color: theme.colors.text.dark, fontWeight: 'bold', mb: 3 }}>
             About {vendor.name}
           </Typography>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: theme.colors.background.white, color: theme.colors.text.dark }}>
             <CardContent>
               <Typography variant="body1" sx={{ mb: 3 }}>
                 {vendor.description || 'This vendor is committed to providing high-quality products and exceptional customer service.'}
               </Typography>
-              <Divider sx={{ my: 2, backgroundColor: 'rgba(255,255,255,0.1)' }} />
+              <Divider sx={{ my: 2, backgroundColor: theme.colors.primary[300] }} />
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
@@ -322,16 +514,16 @@ const VendorPage = () => {
 
       {activeTab === 2 && (
         <Box>
-          <Typography variant="h5" sx={{ color: 'white', mb: 3 }}>
+          <Typography variant="h5" sx={{ color: theme.colors.text.dark, fontWeight: 'bold', mb: 3 }}>
             Customer Reviews
           </Typography>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: theme.colors.background.white, color: theme.colors.text.dark }}>
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 4 }}>
-                <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.7)', mb: 2 }}>
+                <Typography variant="h6" sx={{ color: theme.colors.text.tertiary, mb: 2 }}>
                   Reviews coming soon
                 </Typography>
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
+                <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
                   Customer review system will be available in the next update.
                 </Typography>
               </Box>

@@ -93,7 +93,7 @@ const RateVendor = ({ open, onClose, vendor, order, onRatingSubmitted }) => {
       fullWidth
       PaperProps={{
         sx: {
-          backgroundColor: '#1a237e',
+          backgroundColor: '#2d3748',
           color: 'white',
         },
       }}

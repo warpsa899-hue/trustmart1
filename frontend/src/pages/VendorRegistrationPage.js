@@ -107,9 +107,9 @@ const VendorRegistrationPage = () => {
       <Container component="main" maxWidth="sm" sx={{ py: 8 }}>
         <Paper 
           elevation={6}
-          sx={{ 
+        sx={{ 
             p: 4, 
-            backgroundColor: '#1a237e', 
+            backgroundColor: '#2d3748', 
             color: 'white',
             borderRadius: 2,
             textAlign: 'center'
@@ -147,7 +147,7 @@ const VendorRegistrationPage = () => {
         elevation={6}
         sx={{ 
           p: 4, 
-          backgroundColor: '#1a237e', 
+          backgroundColor: '#2d3748', 
           color: 'white',
           borderRadius: 2
         }}

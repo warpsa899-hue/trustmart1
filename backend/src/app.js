@@ -62,7 +62,10 @@ const v1Routes = {
   wallets: require('./routes/walletRoutes'),
   vendorWallet: require('./routes/vendorWalletRoutes'),
   stripe: require('./routes/stripeRoutes'),
+  paystack: require('./routes/paystackRoutes'),
   admin: require('./routes/adminRoutes'),
+  messages: require('./routes/messageRoutes'),
+  aiSupport: require('./routes/aiSupport'),
 };
 
 // Mount v1 routes
@@ -74,7 +77,10 @@ app.use('/api/v1/orders', v1Routes.orders);
 app.use('/api/v1/wallets', v1Routes.wallets);
 app.use('/api/v1/vendor-wallet', v1Routes.vendorWallet);
 app.use('/api/v1/stripe', v1Routes.stripe);
+app.use('/api/v1/paystack', v1Routes.paystack);
 app.use('/api/v1/admin', v1Routes.admin);
+app.use('/api/v1/messages', v1Routes.messages);
+app.use('/api/v1/ai-support', v1Routes.aiSupport);
 
 // Swagger documentation
 app.use('/api/v1/api-docs', swaggerUi.serve);

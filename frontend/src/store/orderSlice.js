@@ -1,18 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
-
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api/v1';
+import axiosInstance from '../config/axios';
 
 export const createOrder = createAsyncThunk(
   'orders/createOrder',
   async (orderData, { getState, rejectWithValue }) => {
     try {
       const { auth } = getState();
-      const response = await axios.post(
-        `${API_BASE_URL}/orders`,
-        orderData,
-        { headers: { Authorization: `Bearer ${auth.token}` } }
-      );
+      const response = await axiosInstance.post('/orders', orderData);
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to create order');
@@ -25,9 +19,7 @@ export const fetchOrders = createAsyncThunk(
   async (_, { getState, rejectWithValue }) => {
     try {
       const { auth } = getState();
-      const response = await axios.get(`${API_BASE_URL}/orders`, {
-        headers: { Authorization: `Bearer ${auth.token}` }
-      });
+      const response = await axiosInstance.get('/orders');
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch orders');
@@ -40,11 +32,7 @@ export const updateOrderStatus = createAsyncThunk(
   async ({ orderId, status }, { getState, rejectWithValue }) => {
     try {
       const { auth } = getState();
-      const response = await axios.put(
-        `${API_BASE_URL}/orders/${orderId}/status`,
-        { status },
-        { headers: { Authorization: `Bearer ${auth.token}` } }
-      );
+      const response = await axiosInstance.put(`/orders/${orderId}/status`, { status });
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to update order status');
@@ -57,11 +45,7 @@ export const confirmDelivery = createAsyncThunk(
   async (orderId, { getState, rejectWithValue }) => {
     try {
       const { auth } = getState();
-      const response = await axios.post(
-        `${API_BASE_URL}/orders/${orderId}/confirm-delivery`,
-        {},
-        { headers: { Authorization: `Bearer ${auth.token}` } }
-      );
+      const response = await axiosInstance.post(`/orders/${orderId}/confirm-delivery`, {});
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to confirm delivery');

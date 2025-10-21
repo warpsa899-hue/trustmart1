@@ -8,6 +8,7 @@ import Layout from './components/Layout';
 import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { SocketProvider } from './components/SocketProvider';
 import { CurrencyProvider } from './contexts/CurrencyContext';
+import AISupportChat from './components/AISupportChat';
 import './App.css';
 
 // Import your pages/components
@@ -16,27 +17,27 @@ import './App.css';
 // import RegisterPage from './pages/RegisterPage';
 // ... other imports
 
-// Create dark navy blue theme
+// Create dark grey theme (no blue)
 const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: '#1a237e', // Dark navy blue
-      dark: '#0d1b69',
-      light: '#534bae',
+      main: '#2d3748', // Dark grey
+      dark: '#1a202c',
+      light: '#4a5568',
     },
     secondary: {
-      main: '#ff6f00',
-      dark: '#e65100',
-      light: '#ff8f00',
+      main: '#f97316', // Orange accent
+      dark: '#ea580c',
+      light: '#fb923c',
     },
     background: {
-      default: '#0f1419',
-      paper: '#1a237e',
+      default: '#f7fafc',
+      paper: '#2d3748',
     },
     text: {
       primary: '#ffffff',
-      secondary: '#b0bec5',
+      secondary: '#a0aec0',
     },
   },
   typography: {
@@ -46,7 +47,7 @@ const theme = createTheme({
     MuiAppBar: {
       styleOverrides: {
         root: {
-          backgroundColor: '#1a237e',
+          backgroundColor: '#2d3748',
         },
       },
     },
@@ -77,6 +78,8 @@ function App() {
                     {/* Add more routes as needed */}
                   </Routes>
                 </Layout>
+                {/* AI Support Chat Widget - Available on all pages */}
+                <AISupportChat />
               </Router>
             </CurrencyProvider>
           </SocketProvider>

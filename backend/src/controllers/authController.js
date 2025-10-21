@@ -161,6 +161,103 @@ exports.getProfile = async (req, res, next) => {
   }
 };
 
+exports.updateProfile = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const { name, email } = req.body;
+
+    // Basic validation
+    if (!name || !email) {
+      return res.status(422).json({
+        message: 'Validation failed',
+        errors: [{ field: 'name|email', message: 'Required' }],
+      });
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(422).json({
+        message: 'Validation failed',
+        errors: [{ field: 'email', message: 'Invalid email format' }],
+      });
+    }
+
+    // Check if email is already taken by another user
+    const existingUser = await User.findOne({ email, _id: { $ne: userId } });
+    if (existingUser) {
+      return res.status(422).json({
+        message: 'Validation failed',
+        errors: [{ field: 'email', message: 'Email already in use' }],
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { name, email },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({
+      message: 'Profile updated successfully',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deleteAccount = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Don't allow admin accounts to be deleted through this endpoint
+    if (user.role === 'admin') {
+      return res.status(403).json({
+        message: 'Admin accounts cannot be deleted through this endpoint',
+      });
+    }
+
+    // If user is a vendor, also delete their vendor profile
+    if (user.role === 'vendor') {
+      await Vendor.findOneAndDelete({ userId: userId });
+    }
+
+    // Delete the user account
+    await User.findByIdAndDelete(userId);
+
+    // Emit event for cleanup (wallets, etc.)
+    eventEmitter.emit('userDeleted', { userId, userRole: user.role });
+
+    res.json({
+      message: 'Account deleted successfully',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.forgotPassword = async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -243,38 +340,50 @@ exports.resetPassword = async (req, res, next) => {
   }
 };
 
-exports.updateProfile = async (req, res, next) => {
+exports.changePassword = async (req, res, next) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(422).json({ errors: errors.array() });
-    }
-
     const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const { name, phone, avatar, dateOfBirth } = req.body;
+    const { currentPassword, newPassword } = req.body;
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      {
-        ...(name && { name }),
-        ...(phone && { phone }),
-        ...(avatar && { avatar }),
-        ...(dateOfBirth && { dateOfBirth }),
-      },
-      { new: true, runValidators: true }
-    );
+    // Basic validation
+    if (!currentPassword || !newPassword) {
+      return res.status(422).json({
+        message: 'Validation failed',
+        errors: [{ field: 'currentPassword|newPassword', message: 'Required' }],
+      });
+    }
 
+    if (newPassword.length < 6) {
+      return res.status(422).json({
+        message: 'Validation failed',
+        errors: [{ field: 'newPassword', message: 'Password must be at least 6 characters' }],
+      });
+    }
+
+    // Find user with password
+    const user = await User.findById(userId).select('+passwordHash');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
+    // Verify current password
+    const isPasswordValid = await user.comparePassword(currentPassword);
+    if (!isPasswordValid) {
+      return res.status(401).json({ 
+        message: 'Current password is incorrect' 
+      });
+    }
+
+    // Update password
+    user.passwordHash = newPassword;
+    await user.save();
+
     res.json({
-      message: 'Profile updated successfully',
-      user,
+      message: 'Password changed successfully',
     });
   } catch (err) {
     next(err);

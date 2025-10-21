@@ -32,7 +32,7 @@ const AdminDashboard = () => {
 
       <Grid container spacing={3}>
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
             <CardContent>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Total Orders
@@ -45,7 +45,7 @@ const AdminDashboard = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
             <CardContent>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Total Revenue
@@ -58,7 +58,7 @@ const AdminDashboard = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
             <CardContent>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Active Vendors
@@ -71,7 +71,7 @@ const AdminDashboard = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+          <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
             <CardContent>
               <Typography variant="h6" sx={{ mb: 1 }}>
                 Platform Fee (8%)
@@ -88,7 +88,7 @@ const AdminDashboard = () => {
         <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>
           Recent Activity
         </Typography>
-        <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           <CardContent>
             <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)' }}>
               No recent activity

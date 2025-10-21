@@ -85,7 +85,7 @@ function TabPanel({ children, value, index, ...other }) {
   );
 }
 
-const COLORS = ['#ff6f00', '#2196f3', '#4caf50', '#f44336', '#9c27b0'];
+const COLORS = ['#f97316', '#4caf50', '#ff9800', '#f44336', '#9c27b0'];
 
 const ComprehensiveAdminDashboard = () => {
   const navigate = useNavigate();
@@ -299,7 +299,7 @@ const ComprehensiveAdminDashboard = () => {
       title: 'Total Users',
       value: dashboardData?.summary?.totalUsers || 0,
       icon: <PeopleIcon />,
-      color: '#2196f3'
+      color: '#f97316'
     },
     {
       title: 'Active Vendors',
@@ -356,7 +356,7 @@ const ComprehensiveAdminDashboard = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         {summaryCards.map((card, index) => (
           <Grid item xs={12} sm={6} md={3} key={index}>
-            <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+            <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
               <CardContent>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
@@ -378,7 +378,7 @@ const ComprehensiveAdminDashboard = () => {
       </Grid>
 
       {/* Tabs */}
-      <Paper sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+      <Paper sx={{ backgroundColor: '#2d3748', color: 'white' }}>
         <Tabs 
           value={currentTab} 
           onChange={handleTabChange}
@@ -413,7 +413,7 @@ const ComprehensiveAdminDashboard = () => {
                       />
                       <YAxis stroke="rgba(255,255,255,0.7)" />
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#1a237e', border: '1px solid #ff6f00' }}
+                        contentStyle={{ backgroundColor: '#2d3748', border: '1px solid #f97316' }}
                         labelStyle={{ color: 'white' }}
                       />
                       <Line type="monotone" dataKey="count" stroke="#ff6f00" strokeWidth={2} />
@@ -447,7 +447,7 @@ const ComprehensiveAdminDashboard = () => {
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: '#1a237e', border: '1px solid #ff6f00' }} />
+                      <Tooltip contentStyle={{ backgroundColor: '#2d3748', border: '1px solid #f97316' }} />
                       <Legend />
                     </PieChart>
                   </ResponsiveContainer>
@@ -614,7 +614,7 @@ const ComprehensiveAdminDashboard = () => {
                         label={user.role}
                         sx={{
                           backgroundColor: user.role === 'admin' ? '#f44336' : 
-                                         user.role === 'vendor' ? '#ff6f00' : '#2196f3',
+                                         user.role === 'vendor' ? '#ff6f00' : '#718096',
                           color: 'white',
                           fontSize: '0.75rem'
                         }}
@@ -763,7 +763,7 @@ const ComprehensiveAdminDashboard = () => {
                         sx={{
                           backgroundColor: order.status === 'completed' ? '#4caf50' : 
                                          order.status === 'pending' ? '#ff9800' : 
-                                         order.status === 'refunded' ? '#f44336' : '#2196f3',
+                                         order.status === 'refunded' ? '#f44336' : '#718096',
                           color: 'white',
                           fontSize: '0.75rem'
                         }}
@@ -924,10 +924,10 @@ const ComprehensiveAdminDashboard = () => {
 
       {/* User Edit Dialog */}
       <Dialog open={userDialogOpen} onClose={() => setUserDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogTitle sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           Edit User: {selectedUser?.name}
         </DialogTitle>
-        <DialogContent sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogContent sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           {selectedUser && (
             <Box sx={{ mt: 2 }}>
               <TextField
@@ -982,7 +982,7 @@ const ComprehensiveAdminDashboard = () => {
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ backgroundColor: '#1a237e' }}>
+        <DialogActions sx={{ backgroundColor: '#2d3748' }}>
           <Button onClick={() => setUserDialogOpen(false)} sx={{ color: 'white' }}>
             Cancel
           </Button>
@@ -998,10 +998,10 @@ const ComprehensiveAdminDashboard = () => {
 
       {/* Action Confirmation Dialog */}
       <Dialog open={actionDialogOpen} onClose={() => setActionDialogOpen(false)}>
-        <DialogTitle sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogTitle sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           Confirm {actionType === 'suspend' ? 'Suspension' : actionType === 'activate' ? 'Activation' : 'Deletion'}
         </DialogTitle>
-        <DialogContent sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+        <DialogContent sx={{ backgroundColor: '#2d3748', color: 'white' }}>
           <Typography sx={{ mb: 2 }}>
             Are you sure you want to {actionType} user {selectedUser?.name}?
           </Typography>
@@ -1023,7 +1023,7 @@ const ComprehensiveAdminDashboard = () => {
             }}
           />
         </DialogContent>
-        <DialogActions sx={{ backgroundColor: '#1a237e' }}>
+        <DialogActions sx={{ backgroundColor: '#2d3748' }}>
           <Button onClick={() => setActionDialogOpen(false)} sx={{ color: 'white' }}>
             Cancel
           </Button>

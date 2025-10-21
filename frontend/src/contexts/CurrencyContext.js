@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext } from 'react';
 import { DEFAULT_CURRENCY, CURRENCIES } from '../utils/currency';
 
 const CurrencyContext = createContext();
@@ -12,31 +12,12 @@ export const useCurrency = () => {
 };
 
 export const CurrencyProvider = ({ children }) => {
-  const [currentCurrency, setCurrentCurrency] = useState(DEFAULT_CURRENCY);
-
-  // Load currency from localStorage on mount
-  useEffect(() => {
-    const savedCurrency = localStorage.getItem('selectedCurrency');
-    if (savedCurrency && CURRENCIES[savedCurrency]) {
-      setCurrentCurrency(savedCurrency);
-    }
-  }, []);
-
-  // Save currency to localStorage when changed
-  useEffect(() => {
-    localStorage.setItem('selectedCurrency', currentCurrency);
-  }, [currentCurrency]);
-
-  const changeCurrency = (newCurrency) => {
-    if (CURRENCIES[newCurrency]) {
-      setCurrentCurrency(newCurrency);
-    }
-  };
-
+  // Always use ZAR - no need for state or localStorage
   const value = {
-    currentCurrency,
-    changeCurrency,
+    currentCurrency: DEFAULT_CURRENCY,
     currencies: CURRENCIES,
+    // For backward compatibility, but does nothing since we only support ZAR
+    changeCurrency: () => {},
   };
 
   return (

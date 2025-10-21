@@ -157,10 +157,10 @@ const Layout = () => {
       // Customer Navigation
       { text: 'Home', icon: <HomeIcon />, path: '/' },
       { text: 'Vendors', icon: <StoreIcon />, path: '/vendors' },
+      { text: 'Favorites', icon: <FavoriteIcon />, path: '/favorites' },
       { text: 'About Us', icon: <PersonIcon />, path: '/about' },
       ...(isAuthenticated ? [
         { text: 'Cart', icon: <CartIcon />, path: '/cart', badge: cartItems?.length || 0 },
-        { text: 'Favorites', icon: <FavoriteIcon />, path: '/favorites' },
         { text: 'Orders', icon: <PersonIcon />, path: '/orders' },
         { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
         ...(user?.role === 'admin' ? [
@@ -173,9 +173,26 @@ const Layout = () => {
   const drawer = (
     <Box>
       <Toolbar>
-        <Typography variant="h6" noWrap component="div" sx={{ color: 'white' }}>
-          TrustMart
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <img 
+            src="/logo.png" 
+            alt="TrustMart Logo" 
+            style={{ height: 40, marginRight: 10 }}
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.style.display = 'none';
+              e.target.nextSibling.style.display = 'block';
+            }}
+          />
+          <Typography 
+            variant="h6" 
+            noWrap 
+            component="div" 
+            sx={{ color: 'white', display: 'none' }}
+          >
+            TrustMart
+          </Typography>
+        </Box>
       </Toolbar>
       <Divider />
       <List>
@@ -242,17 +259,41 @@ const Layout = () => {
             </IconButton>
           )}
 
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            {location.pathname === '/' ? 'Marketplace' : 
-             location.pathname === '/vendors' ? 'All Vendors' :
-             location.pathname === '/about' ? 'About Us' :
-             location.pathname === '/cart' ? 'Shopping Cart' :
-             location.pathname === '/favorites' ? 'My Favorites' :
-             location.pathname === '/orders' ? 'My Orders' :
-             location.pathname === '/profile' ? 'My Profile' :
-             location.pathname === '/admin' ? 'Admin Dashboard' :
-             'TrustMart'}
-          </Typography>
+          <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
+            {location.pathname === '/' ? (
+              <Typography variant="h6" noWrap component="div">Marketplace</Typography>
+            ) : location.pathname === '/vendors' ? (
+              <Typography variant="h6" noWrap component="div">All Vendors</Typography>
+            ) : location.pathname === '/about' ? (
+              <Typography variant="h6" noWrap component="div">About Us</Typography>
+            ) : location.pathname === '/cart' ? (
+              <Typography variant="h6" noWrap component="div">Shopping Cart</Typography>
+            ) : location.pathname === '/favorites' ? (
+              <Typography variant="h6" noWrap component="div">My Favorites</Typography>
+            ) : location.pathname === '/orders' ? (
+              <Typography variant="h6" noWrap component="div">My Orders</Typography>
+            ) : location.pathname === '/profile' ? (
+              <Typography variant="h6" noWrap component="div">My Profile</Typography>
+            ) : location.pathname === '/admin' ? (
+              <Typography variant="h6" noWrap component="div">Admin Dashboard</Typography>
+            ) : (
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <img 
+                  src="/logo.png" 
+                  alt="TrustMart Logo" 
+                  style={{ height: 30, marginRight: 10 }}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'block';
+                  }}
+                />
+                <Typography variant="h6" noWrap component="div">
+                  TrustMart
+                </Typography>
+              </Box>
+            )}
+          </Box>
 
           {/* Currency Selector */}
           <FormControl size="small" sx={{ mr: 2, minWidth: 80 }}>
@@ -349,7 +390,7 @@ const Layout = () => {
             '& .MuiDrawer-paper': { 
               boxSizing: 'border-box', 
               width: drawerWidth,
-              backgroundColor: '#1a237e'
+              backgroundColor: '#2d3748'
             },
           }}
         >
@@ -362,7 +403,7 @@ const Layout = () => {
             '& .MuiDrawer-paper': { 
               boxSizing: 'border-box', 
               width: drawerWidth,
-              backgroundColor: '#1a237e'
+              backgroundColor: '#2d3748'
             },
           }}
           open
@@ -378,7 +419,7 @@ const Layout = () => {
           p: 3, 
           width: { md: `calc(100% - ${drawerWidth}px)` },
           minHeight: '100vh',
-          backgroundColor: '#0f1419'
+          backgroundColor: '#f7fafc'
         }}
       >
         <Toolbar />

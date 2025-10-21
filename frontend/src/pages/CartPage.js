@@ -54,11 +54,22 @@ const CartPage = () => {
       handleRemoveItem(productId);
     } else {
       dispatch(updateQuantity({ productId, quantity: newQuantity }));
+      // Refresh cart to ensure UI is in sync with backend
+      setTimeout(() => dispatch(fetchCart()), 300);
     }
   };
 
   const handleRemoveItem = (productId) => {
-    dispatch(removeFromCart(productId));
+    // Ensure we have a valid productId before dispatching
+    if (productId) {
+      dispatch(removeFromCart(productId))
+        .unwrap()
+        .catch(error => {
+          console.error('Failed to remove item:', error);
+          // Refresh cart to ensure UI is in sync with backend
+          dispatch(fetchCart());
+        });
+    }
   };
 
   const handleCheckout = () => {
@@ -120,11 +131,17 @@ const CartPage = () => {
     );
   }
 
-  // Calculate totals (mock calculation if not provided by backend)
-  const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = subtotal > 50 ? 0 : 9.99;
-  const tax = subtotal * 0.08; // 8% tax
-  const finalTotal = subtotal + shipping + tax;
+  // Calculate totals (no tax or shipping fees)
+  const subtotal = items.reduce((sum, item) => sum + (parseFloat(item.price || 0) * parseInt(item.quantity || 1)), 0);
+  const shipping = 0; // Free shipping always
+  const tax = 0; // No tax
+  const finalTotal = subtotal; // Total is just the subtotal
+  
+  // Import the formatCurrency function from our utility
+  const formatPrice = (price) => {
+    if (typeof price !== 'number' || isNaN(price)) return 'R0.00';
+    return `R${price.toFixed(2)}`;
+  };
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
@@ -136,26 +153,26 @@ const CartPage = () => {
         >
           Continue Shopping
         </Button>
-        <Typography variant="h4" sx={{ color: 'white', mb: 1 }}>
-          Shopping Cart
-        </Typography>
-        <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-          {items.length} {items.length === 1 ? 'item' : 'items'} in your cart
-        </Typography>
+        <Typography variant="h4" sx={{ color: 'white', mb: 1, fontWeight: 'bold' }}>
+            Shopping Cart
+          </Typography>
+          <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+            {items.length} {items.length === 1 ? 'item' : 'items'} in your cart
+          </Typography>
       </Box>
 
       <Grid container spacing={4}>
         {/* Cart Items */}
         <Grid item xs={12} lg={8}>
-          <TableContainer component={Paper} sx={{ backgroundColor: '#1a237e' }}>
+          <TableContainer component={Paper} sx={{ backgroundColor: '#2d3748' }}>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ color: 'white', fontWeight: 'bold' }}>Product</TableCell>
-                  <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Price</TableCell>
-                  <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Quantity</TableCell>
-                  <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Total</TableCell>
-                  <TableCell align="center" sx={{ color: 'white', fontWeight: 'bold' }}>Actions</TableCell>
+                  <TableCell sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>Product</TableCell>
+                  <TableCell align="center" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>Price</TableCell>
+                  <TableCell align="center" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>Quantity</TableCell>
+                  <TableCell align="center" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>Total</TableCell>
+                  <TableCell align="center" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -167,7 +184,7 @@ const CartPage = () => {
                           sx={{
                             width: 80,
                             height: 80,
-                            backgroundColor: '#283593',
+                            backgroundColor: '#4a5568',
                             borderRadius: 1,
                             display: 'flex',
                             alignItems: 'center',
@@ -192,10 +209,10 @@ const CartPage = () => {
                           )}
                         </Box>
                         <Box>
-                          <Typography variant="subtitle1" sx={{ color: 'white', fontWeight: 'bold' }}>
+                          <Typography variant="subtitle1" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>
                             {item.name || 'Product Name'}
                           </Typography>
-                          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+                          <Typography variant="body2" sx={{ color: '#9CA3AF', fontSize: '14px' }}>
                             SKU: {item.sku || 'N/A'}
                           </Typography>
                           {item.category && (
@@ -210,7 +227,7 @@ const CartPage = () => {
                     </TableCell>
                     <TableCell align="center">
                       <Typography variant="body1" sx={{ color: '#ff6f00', fontWeight: 'bold' }}>
-                        ${item.price?.toFixed(2) || '0.00'}
+                        {formatPrice(parseFloat(item.price || 0))}
                       </Typography>
                     </TableCell>
                     <TableCell align="center">
@@ -218,38 +235,39 @@ const CartPage = () => {
                         <IconButton
                           size="small"
                           onClick={() => handleQuantityChange(item.productId || item._id, item.quantity - 1)}
-                          sx={{ color: 'white', backgroundColor: '#283593' }}
+                          sx={{ color: 'white', backgroundColor: '#4a5568' }}
                         >
                           <RemoveIcon />
                         </IconButton>
                         <Typography
                           variant="body1"
-                          sx={{ color: 'white', minWidth: 40, textAlign: 'center' }}
+                          sx={{ color: '#9CA3AF', fontSize: '16px', minWidth: 40, textAlign: 'center' }}
                         >
                           {item.quantity || 1}
                         </Typography>
                         <IconButton
                           size="small"
                           onClick={() => handleQuantityChange(item.productId || item._id, item.quantity + 1)}
-                          sx={{ color: 'white', backgroundColor: '#283593' }}
+                          sx={{ color: 'white', backgroundColor: '#4a5568' }}
                         >
                           <AddIcon />
                         </IconButton>
                       </Box>
                     </TableCell>
                     <TableCell align="center">
-                      <Typography variant="body1" sx={{ color: 'white', fontWeight: 'bold' }}>
-                        ${((item.price || 0) * (item.quantity || 1)).toFixed(2)}
+                      <Typography variant="body1" sx={{ color: '#9CA3AF', fontWeight: 'bold', fontSize: '16px' }}>
+                        {formatPrice((parseFloat(item.price || 0) * parseInt(item.quantity || 1)))}
                       </Typography>
                     </TableCell>
                     <TableCell align="center">
-                      <IconButton
-                        onClick={() => handleRemoveItem(item.productId || item._id)}
-                        sx={{ color: '#f44336' }}
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    </TableCell>
+                  <IconButton
+                    onClick={() => handleRemoveItem(item.productId || item._id)}
+                    sx={{ color: '#f44336' }}
+                    aria-label="Delete item"
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -259,51 +277,30 @@ const CartPage = () => {
 
         {/* Order Summary */}
         <Grid item xs={12} lg={4}>
-          <Card sx={{ backgroundColor: '#1a237e', color: 'white', position: 'sticky', top: 24 }}>
+          <Card sx={{ backgroundColor: '#2d3748', color: 'white', position: 'sticky', top: 24 }}>
             <CardContent>
-              <Typography variant="h6" sx={{ mb: 3, fontWeight: 'bold' }}>
+              <Typography variant="h6" sx={{ mb: 3, fontWeight: 'bold', color: '#9CA3AF', fontSize: '18px' }}>
                 Order Summary
               </Typography>
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                <Typography variant="body1">Subtotal</Typography>
-                <Typography variant="body1">${subtotal.toFixed(2)}</Typography>
+                <Typography variant="body1" sx={{ color: '#9CA3AF', fontSize: '16px' }}>Subtotal</Typography>
+                <Typography variant="body1" sx={{ color: '#9CA3AF', fontSize: '16px' }}>{formatPrice(subtotal)}</Typography>
               </Box>
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                <Typography variant="body1">Shipping</Typography>
-                <Typography variant="body1" sx={{ color: shipping === 0 ? '#4caf50' : 'inherit' }}>
-                  {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
-                </Typography>
-              </Box>
-
-              {shipping > 0 && subtotal < 50 && (
-                <Alert 
-                  severity="info" 
-                  sx={{ 
-                    mb: 2, 
-                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                    color: '#2196f3',
-                    '& .MuiAlert-icon': { color: '#2196f3' }
-                  }}
-                >
-                  Add ${(50 - subtotal).toFixed(2)} more for free shipping!
-                </Alert>
-              )}
-
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                <Typography variant="body1">Tax</Typography>
-                <Typography variant="body1">${tax.toFixed(2)}</Typography>
+                <Typography variant="body1" sx={{ color: '#9CA3AF', fontSize: '16px' }}>Shipping</Typography>
+                <Typography variant="body1" sx={{ color: '#4caf50', fontSize: '16px' }}>FREE</Typography>
               </Box>
 
               <Divider sx={{ my: 2, backgroundColor: 'rgba(255,255,255,0.1)' }} />
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#9CA3AF', fontSize: '18px' }}>
                   Total
                 </Typography>
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00' }}>
-                  ${finalTotal.toFixed(2)}
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00', fontSize: '18px' }}>
+                  {formatPrice(finalTotal)}
                 </Typography>
               </Box>
 

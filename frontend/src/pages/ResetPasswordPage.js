@@ -98,7 +98,7 @@ const ResetPasswordPage = () => {
           elevation={6}
           sx={{ 
             p: 4, 
-            backgroundColor: '#1a237e', 
+            backgroundColor: '#2d3748', 
             color: 'white',
             borderRadius: 2,
             textAlign: 'center'
@@ -133,7 +133,7 @@ const ResetPasswordPage = () => {
         elevation={6}
         sx={{ 
           p: 4, 
-          backgroundColor: '#1a237e', 
+          backgroundColor: '#2d3748', 
           color: 'white',
           borderRadius: 2
         }}

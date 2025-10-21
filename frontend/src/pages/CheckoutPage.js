@@ -37,11 +37,13 @@ import {
   Lock as LockIcon,
   CreditCard as CreditCardIcon,
   AccountBalance as BankIcon,
+  ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 
+import PaystackPayment from '../components/PaystackPayment';
 import { createOrder, setShippingAddress, setPaymentMethod } from '../store/orderSlice';
 import { clearCart } from '../store/cartSlice';
 
@@ -53,7 +55,7 @@ const CheckoutPage = () => {
   const dispatch = useDispatch();
   
   const { items } = useSelector(state => state.cart);
-  const { isAuthenticated, user } = useSelector(state => state.auth);
+  const { isAuthenticated } = useSelector(state => state.auth);
   const { checkout } = useSelector(state => state.orders);
   
   const [activeStep, setActiveStep] = useState(0);
@@ -61,17 +63,17 @@ const CheckoutPage = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
 
-  const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm({
+  const { register, handleSubmit, formState: { errors }, setValue } = useForm({
     defaultValues: checkout.shippingAddress || {}
   });
 
   const steps = ['Shipping Address', 'Payment Method', 'Review Order'];
 
-  // Calculate totals
+  // Calculate totals (no tax or shipping fees)
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = subtotal > 50 ? 0 : 9.99;
-  const tax = subtotal * 0.08;
-  const total = subtotal + shipping + tax;
+  const shipping = 0; // Free shipping
+  const tax = 0; // No tax
+  const total = subtotal; // Total is just the subtotal
 
   useEffect(() => {
     if (!isAuthenticated || !items.length) {
@@ -100,16 +102,22 @@ const CheckoutPage = () => {
   const handlePlaceOrder = async (paymentData) => {
     setIsProcessing(true);
     try {
+      // Special handling for Paystack payments
+      if (paymentMethod === 'paystack' && paymentData?.paystackReference) {
+        console.log('Processing Paystack payment with reference:', paymentData.paystackReference);
+      }
+      
       const orderData = {
         items,
         shippingAddress: checkout.shippingAddress,
         paymentMethod,
         paymentData,
         subtotal,
-        shipping,
-        tax,
-        total,
-        escrowEnabled: true // Enable escrow for all orders
+        shipping: 0, // No shipping fees
+        tax: 0, // No tax
+        total: subtotal, // Total equals subtotal
+        escrowEnabled: true, // Enable escrow for all orders
+        currency: 'ZAR' // Set currency to ZAR for South African Rand
       };
 
       await dispatch(createOrder(orderData)).unwrap();
@@ -128,7 +136,7 @@ const CheckoutPage = () => {
   }
 
   const renderShippingForm = () => (
-    <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+    <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
       <CardContent>
         <Typography variant="h6" sx={{ mb: 3, display: 'flex', alignItems: 'center' }}>
           <ShippingIcon sx={{ mr: 1 }} />
@@ -271,7 +279,7 @@ const CheckoutPage = () => {
 
     return (
       <Box sx={{ mt: 2 }}>
-        <Box sx={{ p: 2, backgroundColor: '#283593', borderRadius: 1, mb: 2 }}>
+        <Box sx={{ p: 2, backgroundColor: '#4a5568', borderRadius: 1, mb: 2 }}>
           <CardElement
             options={{
               style: {
@@ -300,14 +308,14 @@ const CheckoutPage = () => {
   };
 
   const renderPaymentMethods = () => (
-    <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+    <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
       <CardContent>
         <Typography variant="h6" sx={{ mb: 3, display: 'flex', alignItems: 'center' }}>
           <PaymentIcon sx={{ mr: 1 }} />
           Payment Method
         </Typography>
 
-        <Alert severity="info" sx={{ mb: 3, backgroundColor: 'rgba(33, 150, 243, 0.1)' }}>
+        <Alert severity="info" sx={{ mb: 3, backgroundColor: 'rgba(249, 115, 22, 0.1)', color: '#ff6f00', '& .MuiAlert-icon': { color: '#ff6f00' } }}>
           <LockIcon sx={{ mr: 1, fontSize: 16 }} />
           Escrow Protection: Your payment is held securely until you confirm delivery
         </Alert>
@@ -322,7 +330,7 @@ const CheckoutPage = () => {
               control={<Radio sx={{ color: '#ff6f00' }} />}
               label={
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Box sx={{ width: 40, height: 24, backgroundColor: '#0070ba', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', mr: 1 }}>
+                  <Box sx={{ width: 40, height: 24, backgroundColor: '#718096', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', mr: 1 }}>
                     <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
                       PP
                     </Typography>
@@ -348,6 +356,20 @@ const CheckoutPage = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <BankIcon sx={{ mr: 1, color: '#ff6f00' }} />
                   EFT (Bank Transfer)
+                </Box>
+              }
+            />
+            <FormControlLabel
+              value="paystack"
+              control={<Radio sx={{ color: '#ff6f00' }} />}
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Box sx={{ width: 40, height: 24, backgroundColor: '#0BA4DB', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', mr: 1 }}>
+                    <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
+                      PS
+                    </Typography>
+                  </Box>
+                  Paystack (Escrow)
                 </Box>
               }
             />
@@ -400,6 +422,29 @@ const CheckoutPage = () => {
             </Button>
           </Box>
         )}
+        
+        {paymentMethod === 'paystack' && (
+          <Box sx={{ mt: 3 }}>
+            <Alert severity="success" sx={{ mb: 2, backgroundColor: 'rgba(76, 175, 80, 0.1)' }}>
+              Paystack provides secure escrow protection for your payment.
+            </Alert>
+            <PaystackPayment 
+              order={{
+                _id: 'temp-' + Date.now(),
+                totalAmount: total
+              }}
+              onSuccess={(response) => {
+                handlePlaceOrder({
+                  paystackReference: response.reference,
+                  type: 'paystack'
+                });
+              }}
+              onClose={() => {
+                console.log('Payment closed');
+              }}
+            />
+          </Box>
+        )}
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
           <Button onClick={handleBack} sx={{ color: 'rgba(255,255,255,0.7)' }}>
@@ -420,7 +465,7 @@ const CheckoutPage = () => {
   );
 
   const renderOrderReview = () => (
-    <Card sx={{ backgroundColor: '#1a237e', color: 'white' }}>
+    <Card sx={{ backgroundColor: '#2d3748', color: 'white' }}>
       <CardContent>
         <Typography variant="h6" sx={{ mb: 3 }}>
           Order Review
@@ -449,20 +494,16 @@ const CheckoutPage = () => {
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
           <Typography>Subtotal:</Typography>
-          <Typography>${subtotal.toFixed(2)}</Typography>
+          <Typography>R{subtotal.toFixed(2)}</Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
           <Typography>Shipping:</Typography>
-          <Typography>{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-          <Typography>Tax:</Typography>
-          <Typography>${tax.toFixed(2)}</Typography>
+          <Typography sx={{ color: '#4caf50' }}>FREE</Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Total:</Typography>
           <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00' }}>
-            ${total.toFixed(2)}
+            R{total.toFixed(2)}
           </Typography>
         </Box>
 
@@ -483,7 +524,7 @@ const CheckoutPage = () => {
   );
 
   const renderOrderSuccess = () => (
-    <Card sx={{ backgroundColor: '#1a237e', color: 'white', textAlign: 'center' }}>
+    <Card sx={{ backgroundColor: '#2d3748', color: 'white', textAlign: 'center' }}>
       <CardContent sx={{ py: 6 }}>
         <Typography variant="h4" sx={{ mb: 2, color: '#4caf50' }}>
           Order Placed Successfully! 🎉
@@ -515,6 +556,22 @@ const CheckoutPage = () => {
   return (
     <Elements stripe={stripePromise}>
       <Container maxWidth="lg" sx={{ py: 4 }}>
+        {activeStep === 0 && (
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={() => navigate('/cart')}
+            sx={{ 
+              mb: 2, 
+              color: 'white',
+              '&:hover': { 
+                backgroundColor: 'rgba(255,255,255,0.1)' 
+              }
+            }}
+          >
+            Back to Cart
+          </Button>
+        )}
+        
         <Typography variant="h4" sx={{ color: 'white', mb: 4, textAlign: 'center' }}>
           Secure Checkout
         </Typography>
@@ -539,7 +596,7 @@ const CheckoutPage = () => {
 
           {activeStep < 3 && (
             <Grid item xs={12} md={4}>
-              <Card sx={{ backgroundColor: '#1a237e', color: 'white', position: 'sticky', top: 24 }}>
+              <Card sx={{ backgroundColor: '#2d3748', color: 'white', position: 'sticky', top: 24 }}>
                 <CardContent>
                   <Typography variant="h6" sx={{ mb: 2 }}>
                     Order Summary
@@ -547,15 +604,11 @@ const CheckoutPage = () => {
                   
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography>Items ({items.length}):</Typography>
-                    <Typography>${subtotal.toFixed(2)}</Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography>Shipping:</Typography>
-                    <Typography>{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</Typography>
+                    <Typography>R{subtotal.toFixed(2)}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                    <Typography>Tax:</Typography>
-                    <Typography>${tax.toFixed(2)}</Typography>
+                    <Typography>Shipping:</Typography>
+                    <Typography sx={{ color: '#4caf50' }}>FREE</Typography>
                   </Box>
                   <Divider sx={{ backgroundColor: 'rgba(255,255,255,0.1)', mb: 2 }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
@@ -563,7 +616,7 @@ const CheckoutPage = () => {
                       Total:
                     </Typography>
                     <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00' }}>
-                      ${total.toFixed(2)}
+                      R{total.toFixed(2)}
                     </Typography>
                   </Box>
 
