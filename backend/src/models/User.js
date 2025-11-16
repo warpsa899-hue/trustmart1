@@ -57,6 +57,58 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    notificationPreferences: {
+      email: {
+        type: Boolean,
+        default: true
+      },
+      push: {
+        type: Boolean,
+        default: true
+      },
+      sms: {
+        type: Boolean,
+        default: false
+      },
+      marketing: {
+        type: Boolean,
+        default: true
+      }
+    },
+    security: {
+      twoFactorEnabled: {
+        type: Boolean,
+        default: false
+      },
+      twoFactorMethod: {
+        type: String,
+        enum: ['app', 'sms', null],
+        default: null
+      },
+      twoFactorSecret: {
+        type: String,
+        select: false
+      },
+      loginAttempts: {
+        type: Number,
+        default: 0
+      },
+      lockUntil: Date
+    },
+    activityLog: [{
+      type: {
+        type: String,
+        enum: ['login', 'logout', 'password_change', 'profile_update', 'order_placed', 'payment_made']
+      },
+      timestamp: {
+        type: Date,
+        default: Date.now
+      },
+      ipAddress: String,
+      device: String,
+      location: String
+    }],
+    deactivatedAt: Date,
     passwordResetToken: String,
     passwordResetExpires: Date,
   },

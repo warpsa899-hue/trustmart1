@@ -351,16 +351,176 @@ exports.getEscrowDetails = async (req, res, next) => {
 
 // Minimal order controller stubs
 exports.listOrders = async (req, res) => res.json({ orders: [], message: 'Orders list (stub)' });
-exports.getOrder = async (req, res) =>
-  res.status(404).json({ message: `Order ${req.params.id} not found (stub)` });
-exports.createOrder = async (req, res) =>
-  res.status(201).json({ message: 'Order created (stub)', order: req.body });
-exports.updateOrderStatus = async (req, res) =>
-  res.json({ message: `Order ${req.params.id} status updated (stub)` });
-exports.confirmDelivery = async (req, res) =>
-  res.json({ message: `Order ${req.params.id} delivery confirmed (stub)` });
-exports.getEscrowDetails = async (req, res) =>
-  res.json({ escrow: null, message: 'Escrow details (stub)' });
-exports.getUserOrders = exports.listOrders;
+// Confirm delivery and release escrow
+exports.confirmDelivery = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    const { id } = req.params;
+
+    if (!userId || !mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(id)) {
+      return res.status(401).json({ message: 'Unauthorized or invalid order ID' });
+    }
+
+    // Find the order and verify it belongs to the user
+    const order = await Order.findOne({ _id: id, buyer: userId });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found or you are not authorized to confirm this delivery' });
+    }
+
+    // Check if order is in a valid state for confirmation
+    if (order.status !== 'delivered' && order.status !== 'shipped') {
+      return res.status(400).json({ 
+        message: 'Cannot confirm delivery for this order. Order must be in shipped or delivered status.',
+        currentStatus: order.status
+      });
+    }
+
+    // Release escrow funds
+    try {
+      const result = await escrowService.releaseEscrow(order._id);
+      
+      // Update order status
+      order.status = 'completed';
+      order.escrow.status = 'released';
+      order.escrow.releasedAt = new Date();
+      await order.save();
+
+      // Emit event for notifications
+      eventEmitter.emit('order.completed', { 
+        orderId: order._id, 
+        buyerId: order.buyer, 
+        vendorId: order.vendor 
+      });
+
+      return res.json({
+        success: true,
+        message: 'Delivery confirmed and payment released to vendor',
+        order: {
+          _id: order._id,
+          code: order.code,
+          status: order.status,
+          escrow: order.escrow
+        },
+        escrowResult: result
+      });
+    } catch (escrowError) {
+      console.error('Error releasing escrow:', escrowError);
+      return res.status(500).json({ 
+        message: 'Error releasing escrow payment',
+        error: escrowError.message
+      });
+    }
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Request refund/dispute
+exports.requestRefund = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    const { id } = req.params;
+    const { reason, details } = req.body;
+
+    if (!userId || !mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(id)) {
+      return res.status(401).json({ message: 'Unauthorized or invalid order ID' });
+    }
+
+    if (!reason) {
+      return res.status(400).json({ message: 'Reason for refund request is required' });
+    }
+
+    // Find the order and verify it belongs to the user
+    const order = await Order.findOne({ _id: id, buyer: userId });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found or you are not authorized to request a refund' });
+    }
+
+    // Check if order is in a valid state for refund request
+    if (order.status === 'completed' || order.status === 'refunded' || order.status === 'cancelled' || order.status === 'in_dispute') {
+      return res.status(400).json({ 
+        message: `Cannot request refund for this order. Current status: ${order.status}`,
+        currentStatus: order.status
+      });
+    }
+
+    // Update order status to in_dispute
+    order.status = 'in_dispute';
+    order.disputeInfo = {
+      requestedBy: userId,
+      reason,
+      details,
+      requestedAt: new Date(),
+      status: 'pending'
+    };
+    await order.save();
+
+    // Notify admin and vendor about dispute
+    eventEmitter.emit('order.dispute', { 
+      orderId: order._id, 
+      buyerId: order.buyer, 
+      vendorId: order.vendor,
+      reason,
+      details
+    });
+
+    return res.json({
+      success: true,
+      message: 'Refund request submitted successfully',
+      order: {
+        _id: order._id,
+        code: order.code,
+        status: order.status,
+        disputeInfo: order.disputeInfo
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Get escrow details for an order
+exports.getEscrowDetails = async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    const { id } = req.params;
+
+    if (!userId || !mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(id)) {
+      return res.status(401).json({ message: 'Unauthorized or invalid order ID' });
+    }
+
+    // Find the order and verify it belongs to the user or vendor
+    const order = await Order.findById(id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    // Check if user is authorized (buyer, vendor owner, or admin)
+    const vendor = await Vendor.findById(order.vendor);
+    if (order.buyer.toString() !== userId && 
+        (!vendor || vendor.owner.toString() !== userId) && 
+        req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'You are not authorized to view this order\'s escrow details' });
+    }
+
+    // Get escrow details
+    const escrowDetails = {
+      status: order.escrow.status,
+      total: order.total,
+      commissionRate: order.escrow.commissionRate,
+      commissionAmount: order.total * order.escrow.commissionRate,
+      vendorAmount: order.total * (1 - order.escrow.commissionRate),
+      releasedAt: order.escrow.releasedAt,
+      orderStatus: order.status
+    };
+
+    return res.json({
+      success: true,
+      escrow: escrowDetails
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 
 console.log('OrderController exports:', Object.keys(exports));

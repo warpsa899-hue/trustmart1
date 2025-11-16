@@ -15,19 +15,17 @@ const FavoritesPage = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Box sx={{ backgroundColor: 'white', p: 3, borderRadius: 2, mb: 4 }}>
-        <Typography variant="h4" sx={{ color: '#333333', fontWeight: 'bold' }}>
-          My Favorites
-        </Typography>
-      </Box>
+      <Typography variant="h4" sx={{ color: theme.colors.text.dark, mb: 4, fontWeight: 'bold' }}>
+        My Favorites
+      </Typography>
 
       {favoriteProducts.length === 0 ? (
         <Box sx={{ textAlign: 'center', py: 8 }}>
-          <FavoriteIcon sx={{ fontSize: 80, color: 'rgba(255,255,255,0.3)', mb: 2 }} />
-          <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>
+          <FavoriteIcon sx={{ fontSize: 80, color: theme.colors.accent[300], mb: 2 }} />
+          <Typography variant="h6" sx={{ color: theme.colors.text.secondary, mb: 2 }}>
             No favorites yet
           </Typography>
-          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
+          <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
             Add products to your favorites to see them here
           </Typography>
         </Box>

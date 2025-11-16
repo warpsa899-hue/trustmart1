@@ -127,6 +127,47 @@ router.post('/:id/confirm-delivery', orderController.confirmDelivery);
 
 /**
  * @swagger
+ * /orders/{id}/request-refund:
+ *   post:
+ *     summary: Request a refund or open a dispute for an order
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Order ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [reason]
+ *             properties:
+ *               reason:
+ *                 type: string
+ *                 description: Reason for the refund request
+ *               details:
+ *                 type: string
+ *                 description: Additional details about the issue
+ *     responses:
+ *       200:
+ *         description: Refund request submitted successfully
+ *       400:
+ *         description: Invalid request or order status
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
+ *       404:
+ *         description: Order not found
+ */
+router.post('/:id/request-refund', orderController.requestRefund);
+
+/**
+ * @swagger
  * /orders:
  *   post:
  *     summary: Create a new order from cart items

@@ -15,11 +15,13 @@ import {
   ListItem,
   ListItemText,
   FormControl,
+  InputLabel,
   Select,
   MenuItem,
   Slider,
   Button,
   Chip,
+  Rating,
   IconButton,
   Container,
   CircularProgress,
@@ -29,6 +31,7 @@ import {
   Search as SearchIcon,
   FilterList as FilterIcon,
   Close as CloseIcon,
+  Star as StarIcon,
   Store as StoreIcon,
 } from '@mui/icons-material';
 
@@ -40,6 +43,7 @@ import theme from '../theme/theme';
 
 const HomePage = ({ filtersOpen, setFiltersOpen }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   
   const { list: vendors, isLoading: vendorsLoading, error: vendorsError } = useSelector(state => state.vendors);
   const { list: products, isLoading: productsLoading, error: productsError, filters } = useSelector(state => state.products);
@@ -61,14 +65,14 @@ const HomePage = ({ filtersOpen, setFiltersOpen }) => {
     'Toys & Games'
   ];
 
-  const loadData = React.useCallback(() => {
-    dispatch(fetchVendors());
-    dispatch(fetchProducts({ search: searchTerm, category: selectedCategory }));
-  }, [dispatch, searchTerm, selectedCategory]);
-
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, []);
+  
+  const loadData = () => {
+    dispatch(fetchVendors());
+    dispatch(fetchProducts({ search: searchTerm, category: selectedCategory }));
+  };
 
   const handleSearch = (value) => {
     setSearchTerm(value);

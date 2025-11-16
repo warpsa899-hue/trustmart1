@@ -82,17 +82,7 @@ const productSlice = createSlice({
   initialState: {
     list: [],
     currentProduct: null,
-    favorites: (() => {
-      try {
-        const user = JSON.parse(localStorage.getItem('user') || 'null');
-        const storageKey = user ? `favorites_${user._id}` : 'favorites';
-        const favoritesData = localStorage.getItem(storageKey) || localStorage.getItem('favorites') || '[]';
-        return JSON.parse(favoritesData);
-      } catch (error) {
-        console.error('Error loading favorites:', error);
-        return [];
-      }
-    })(),
+    favorites: JSON.parse(localStorage.getItem('favorites') || '[]'),
     isLoading: false,
     error: null,
     pagination: {
@@ -114,21 +104,13 @@ const productSlice = createSlice({
       const productId = action.payload;
       if (!state.favorites.includes(productId)) {
         state.favorites.push(productId);
-        // Store favorites with user ID if logged in
-        const user = JSON.parse(localStorage.getItem('user') || 'null');
-        const storageKey = user ? `favorites_${user._id}` : 'favorites';
-        localStorage.setItem(storageKey, JSON.stringify(state.favorites));
-        localStorage.setItem('favorites', JSON.stringify(state.favorites)); // Backward compatibility
+        localStorage.setItem('favorites', JSON.stringify(state.favorites));
       }
     },
     removeFromFavorites: (state, action) => {
       const productId = action.payload;
       state.favorites = state.favorites.filter(id => id !== productId);
-      // Store favorites with user ID if logged in
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
-      const storageKey = user ? `favorites_${user._id}` : 'favorites';
-      localStorage.setItem(storageKey, JSON.stringify(state.favorites));
-      localStorage.setItem('favorites', JSON.stringify(state.favorites)); // Backward compatibility
+      localStorage.setItem('favorites', JSON.stringify(state.favorites));
     },
     clearCurrentProduct: (state) => {
       state.currentProduct = null;

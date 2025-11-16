@@ -23,6 +23,36 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Middleware for optional authentication
+// If token exists and is valid, attaches user to req
+// If not, continues as guest
+const optionalAuth = async (req, res, next) => {
+  try {
+    const token = req.header('Authorization')?.replace('Bearer ', '');
+    
+    if (!token) {
+      req.isGuest = true;
+      return next();
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    const user = await User.findById(decoded.id).select('-password');
+
+    if (!user) {
+      req.isGuest = true;
+      return next();
+    }
+
+    req.user = user;
+    req.isGuest = false;
+    next();
+  } catch (error) {
+    // Invalid token, continue as guest
+    req.isGuest = true;
+    next();
+  }
+};
+
 // Middleware for role-based authorization
 const authorize = (...roles) => {
   return (req, res, next) => {
@@ -35,4 +65,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, optionalAuth };

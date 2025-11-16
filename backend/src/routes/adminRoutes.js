@@ -313,6 +313,48 @@ router.post('/orders/:orderId/release-escrow', adminController.releaseEscrow);
 
 /**
  * @swagger
+ * /admin/orders/{orderId}/process-dispute:
+ *   post:
+ *     tags: [Admin]
+ *     summary: Process dispute for an order
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: orderId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               approved:
+ *                 type: boolean
+ *                 description: Whether to approve the refund request
+ *               resolution:
+ *                 type: string
+ *                 description: Admin's resolution notes
+ *               amount:
+ *                 type: number
+ *                 description: Refund amount (if different from order total)
+ *     responses:
+ *       200:
+ *         description: Dispute processed successfully
+ *       400:
+ *         description: Invalid request or order not in dispute
+ *       404:
+ *         description: Order not found
+ *       500:
+ *         description: Server error
+ */
+router.post('/orders/:orderId/process-dispute', auth, checkRole(['admin']), adminController.processRefund);
+
+/**
+ * @swagger
  * /admin/orders/{orderId}/refund:
  *   post:
  *     tags: [Admin]

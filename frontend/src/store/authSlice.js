@@ -11,9 +11,7 @@ export const register = createAsyncThunk(
         email,
         password
       });
-      // Store both token and user data in localStorage
       localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Registration failed');
@@ -29,9 +27,7 @@ export const login = createAsyncThunk(
         email,
         password
       });
-      // Store both token and user data in localStorage
       localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Login failed');
@@ -41,13 +37,12 @@ export const login = createAsyncThunk(
 
 export const logout = createAsyncThunk('auth/logout', async () => {
   localStorage.removeItem('token');
-  localStorage.removeItem('user');
 });
 
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
-    user: localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null,
+    user: null,
     token: localStorage.getItem('token'),
     isLoading: false,
     error: null,

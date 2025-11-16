@@ -478,38 +478,123 @@ exports.releaseEscrow = async (req, res) => {
 exports.processRefund = async (req, res) => {
   try {
     const { orderId } = req.params;
-    const { amount, reason } = req.body;
+    const { amount, reason, resolution, approved } = req.body;
 
     const order = await Order.findById(orderId);
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    // Update order status
-    order.status = 'refunded';
-    order.refundAmount = amount || order.totalAmount;
+    // Check if order is in dispute
+    if (order.status !== 'in_dispute' && !approved) {
+      return res.status(400).json({ 
+        message: 'This order is not in dispute status',
+        currentStatus: order.status
+      });
+    }
+
+    // Update order status based on admin decision
+    if (approved) {
+      order.status = 'refunded';
+      order.escrow.status = 'refunded';
+      
+      if (order.disputeInfo) {
+        order.disputeInfo.status = 'approved';
+        order.disputeInfo.resolution = resolution || 'Refund approved by admin';
+        order.disputeInfo.resolvedAt = new Date();
+        order.disputeInfo.resolvedBy = req.user.id;
+      }
+      
+      // Process refund in platform wallet
+      const wallet = await PlatformWallet.getPlatformWallet();
+      const refundAmount = amount || order.total;
+      const refundCommission = refundAmount * wallet.commissionRate;
+
+      wallet.refundCommission(refundCommission, 'ZAR', {
+        orderId: order._id,
+        reason: reason || 'Admin approved refund',
+      });
+
+      await wallet.save();
+      
+      // Send email notifications
+      const emailService = require('../services/emailService');
+      
+      // Notify buyer
+      await emailService.sendEmail({
+        to: order.buyer.email,
+        subject: 'Your Refund Request Has Been Approved',
+        template: 'refund-approved',
+        context: {
+          name: order.buyer.name,
+          orderCode: order.code,
+          amount: refundAmount,
+          reason: resolution || 'Refund approved by admin'
+        }
+      });
+      
+      // Notify vendor
+      await emailService.sendEmail({
+        to: order.vendor.contactEmail,
+        subject: 'Order Refund Notification',
+        template: 'vendor-refund-notification',
+        context: {
+          vendorName: order.vendor.name,
+          orderCode: order.code,
+          amount: refundAmount,
+          reason: resolution || 'Refund approved by admin'
+        }
+      });
+    } else {
+      // Reject the refund request
+      order.status = 'delivered'; // Revert to delivered status
+      
+      if (order.disputeInfo) {
+        order.disputeInfo.status = 'rejected';
+        order.disputeInfo.resolution = resolution || 'Refund rejected by admin';
+        order.disputeInfo.resolvedAt = new Date();
+        order.disputeInfo.resolvedBy = req.user.id;
+      }
+      
+      // Send email notifications
+      const emailService = require('../services/emailService');
+      
+      // Notify buyer
+      await emailService.sendEmail({
+        to: order.buyer.email,
+        subject: 'Your Refund Request Has Been Declined',
+        template: 'refund-rejected',
+        context: {
+          name: order.buyer.name,
+          orderCode: order.code,
+          reason: resolution || 'Refund request declined by admin'
+        }
+      });
+      
+      // Notify vendor
+      await emailService.sendEmail({
+        to: order.vendor.contactEmail,
+        subject: 'Dispute Resolution Notification',
+        template: 'vendor-dispute-resolved',
+        context: {
+          vendorName: order.vendor.name,
+          orderCode: order.code,
+          resolution: resolution || 'Refund request declined by admin'
+        }
+      });
+    }
+
     order.updatedAt = new Date();
     await order.save();
 
-    // Process refund in platform wallet
-    const wallet = await PlatformWallet.getPlatformWallet();
-    const refundCommission = (amount || order.totalAmount) * wallet.commissionRate;
-
-    wallet.refundCommission(refundCommission, 'ZAR', {
-      orderId: order._id,
-      reason: reason || 'Admin processed refund',
-    });
-
-    await wallet.save();
-
     // Log admin action
     console.log(
-      `Admin ${req.user.id} processed refund for order ${orderId}. Amount: ${amount || order.totalAmount}. Reason: ${reason || 'No reason provided'}`
+      `Admin ${req.user.id} processed dispute for order ${orderId}. Decision: ${approved ? 'Approved' : 'Rejected'}. Reason: ${resolution || 'No reason provided'}`
     );
 
     res.json({
       order,
-      message: 'Refund processed successfully',
+      message: approved ? 'Refund processed successfully' : 'Refund request rejected',
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

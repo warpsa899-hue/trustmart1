@@ -1,333 +1,156 @@
-/**
- * Paystack Payment Controller
- * Handles payment requests and callbacks
- */
-
-const { v4: uuidv4 } = require('uuid');
-const mongoose = require('mongoose');
-const paystackService = require('../services/paystackService');
-const escrowService = require('../services/escrowService');
-const eventEmitter = require('../services/eventEmitter');
+const axios = require('axios');
+const crypto = require('crypto');
 const Order = require('../models/Order');
 const User = require('../models/User');
-const logger = require('../utils/logger');
+const config = require('../config');
 
-/**
- * Initialize a payment transaction
- */
+// Paystack secret key from environment variables
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || 'sk_test_yoursecretkey';
+
+// Initialize payment
 exports.initializePayment = async (req, res) => {
   try {
-    const { orderId, email, amount } = req.body;
+    const { amount, email, reference, metadata } = req.body;
     
-    if (!orderId || !email || !amount) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Order ID, email and amount are required' 
-      });
+    if (!amount || !email) {
+      return res.status(400).json({ message: 'Amount and email are required' });
     }
 
-    // Generate a unique reference
-    const reference = `TM-${uuidv4()}`;
-    
-    // Initialize transaction
-    const paymentData = {
-      email,
-      amount: parseFloat(amount),
-      reference,
-      metadata: {
-        orderId,
-        userId: req.user.id,
-        custom_fields: [
-          {
-            display_name: "Order ID",
-            variable_name: "order_id",
-            value: orderId
-          }
-        ]
+    const response = await axios.post(
+      'https://api.paystack.co/transaction/initialize',
+      {
+        amount: amount * 100, // Paystack expects amount in kobo (smallest currency unit)
+        email,
+        reference: reference || `order_${Date.now()}`,
+        metadata
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json'
+        }
       }
-    };
+    );
 
-    const response = await paystackService.initializeTransaction(paymentData);
-    
-    // Update order with payment reference
-    await Order.findByIdAndUpdate(orderId, { 
-      paymentReference: reference,
-      paymentStatus: 'pending'
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: 'Payment initialized',
-      data: {
-        authorizationUrl: response.data.authorization_url,
-        reference: response.data.reference,
-        accessCode: response.data.access_code
-      }
-    });
+    return res.status(200).json(response.data);
   } catch (error) {
-    logger.error(`Payment initialization error: ${error.message}`);
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || 'Error initializing payment'
+    console.error('Paystack initialization error:', error.response?.data || error.message);
+    return res.status(500).json({ 
+      message: 'Payment initialization failed',
+      error: error.response?.data?.message || error.message
     });
   }
 };
 
-/**
- * Verify a payment transaction
- */
+// Verify payment
 exports.verifyPayment = async (req, res) => {
   try {
     const { reference } = req.params;
     
     if (!reference) {
-      return res.status(400).json({
-        success: false,
-        message: 'Transaction reference is required'
-      });
+      return res.status(400).json({ message: 'Reference is required' });
     }
 
-    const response = await paystackService.verifyTransaction(reference);
-    
-    if (response.data.status === 'success') {
-      // Find order by payment reference
-      const order = await Order.findOne({ paymentReference: reference });
-      
-      if (!order) {
-        return res.status(404).json({
-          success: false,
-          message: 'Order not found'
-        });
+    const response = await axios.get(
+      `https://api.paystack.co/transaction/verify/${reference}`,
+      {
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json'
+        }
       }
+    );
+
+    const { data } = response.data;
+    
+    // If payment is successful, update order status
+    if (data.status === 'success') {
+      // Extract order ID from metadata if available
+      const orderId = data.metadata?.order_id;
       
-      // Update order status
-      order.paymentStatus = 'paid';
-      order.status = 'processing';
-      await order.save();
+      if (orderId) {
+        const order = await Order.findById(orderId);
+        if (order) {
+          order.isPaid = true;
+          order.paidAt = Date.now();
+          order.paymentResult = {
+            id: data.id,
+            reference: data.reference,
+            status: data.status,
+            update_time: new Date().toISOString(),
+            email_address: data.customer.email
+          };
+          
+          await order.save();
+        }
+      }
     }
 
-    return res.status(200).json({
-      success: true,
-      message: 'Payment verified',
-      data: response.data
-    });
+    return res.status(200).json(response.data);
   } catch (error) {
-    logger.error(`Payment verification error: ${error.message}`);
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || 'Error verifying payment'
+    console.error('Paystack verification error:', error.response?.data || error.message);
+    return res.status(500).json({ 
+      message: 'Payment verification failed',
+      error: error.response?.data?.message || error.message
     });
   }
 };
 
-/**
- * Handle Paystack webhook
- */
+// Handle webhook
 exports.handleWebhook = async (req, res) => {
   try {
-    // Verify webhook signature (implement in production)
+    // Verify webhook signature
+    const hash = crypto
+      .createHmac('sha512', PAYSTACK_SECRET_KEY)
+      .update(JSON.stringify(req.body))
+      .digest('hex');
+    
+    if (hash !== req.headers['x-paystack-signature']) {
+      return res.status(401).json({ message: 'Invalid signature' });
+    }
+
     const event = req.body;
     
     // Handle different event types
     switch (event.event) {
       case 'charge.success':
-        await handleSuccessfulPayment(event.data);
+        // Payment was successful
+        const data = event.data;
+        const reference = data.reference;
+        const metadata = data.metadata || {};
+        
+        if (metadata.order_id) {
+          const order = await Order.findById(metadata.order_id);
+          if (order) {
+            order.isPaid = true;
+            order.paidAt = Date.now();
+            order.paymentResult = {
+              id: data.id,
+              reference: reference,
+              status: 'success',
+              update_time: new Date().toISOString(),
+              email_address: data.customer.email
+            };
+            
+            await order.save();
+          }
+        }
         break;
-      
+        
+      // Handle other event types as needed
       case 'transfer.success':
-        await handleSuccessfulTransfer(event.data);
+        // Handle successful transfer (payout)
         break;
         
       default:
-        logger.info(`Unhandled webhook event: ${event.event}`);
+        // Log unhandled event type
+        console.log(`Unhandled Paystack event: ${event.event}`);
     }
-    
-    return res.status(200).send('Webhook received');
-  } catch (error) {
-    logger.error(`Webhook error: ${error.message}`);
-    return res.status(500).send('Webhook error');
-  }
-};
 
-/**
- * Handle successful payment
- */
-async function handleSuccessfulPayment(data) {
-  const session = await mongoose.startSession();
-  
-  try {
-    const { reference, metadata, amount } = data;
-    
-    if (!metadata || !metadata.orderId) {
-      logger.error('Order ID not found in payment metadata');
-      return;
-    }
-    
-    await session.withTransaction(async () => {
-      // Get order with populated vendor info
-      const order = await Order.findById(metadata.orderId)
-        .populate('vendor', 'displayName')
-        .populate('buyer', 'name email')
-        .session(session);
-        
-      if (!order) {
-        throw new Error('Order not found');
-      }
-      
-      // Hold payment in escrow using our escrow service
-      const paymentData = {
-        reference,
-        amount: amount / 100, // Convert from kobo to rand
-        gateway: 'paystack'
-      };
-      
-      const escrowResult = await escrowService.holdPaymentInEscrow(order, paymentData, session);
-      
-      if (escrowResult.success) {
-        // Update order status
-        order.status = 'paid_escrow';
-        await order.save({ session });
-        
-        // Emit payment confirmed event
-        eventEmitter.emit('payment:confirmed', {
-          orderId: order._id,
-          orderCode: order.code,
-          buyer: order.buyer,
-          vendor: order.vendor,
-          amount: order.total,
-          escrowBreakdown: escrowResult.breakdown
-        });
-        
-        logger.info(`Order ${order.code} payment confirmed and held in escrow: R${order.total}`);
-      } else {
-        throw new Error('Failed to hold payment in escrow');
-      }
-    });
-    
-    await session.commitTransaction();
+    // Return 200 to acknowledge receipt of the webhook
+    return res.status(200).json({ message: 'Webhook received' });
   } catch (error) {
-    await session.abortTransaction();
-    logger.error(`Error handling successful payment: ${error.message}`);
-  } finally {
-    await session.endSession();
-  }
-}
-
-/**
- * Handle successful transfer (escrow release)
- */
-async function handleSuccessfulTransfer(data) {
-  try {
-    const { reference, metadata } = data;
-    
-    if (!metadata || !metadata.orderId) {
-      logger.error('Order ID not found in transfer metadata');
-      return;
-    }
-    
-    // Update order status
-    const order = await Order.findById(metadata.orderId);
-    if (order) {
-      order.escrowStatus = 'released';
-      await order.save();
-      
-      logger.info(`Order ${order._id} escrow released`);
-    }
-  } catch (error) {
-    logger.error(`Error handling successful transfer: ${error.message}`);
-  }
-}
-
-/**
- * Release escrow payment to vendor
- */
-exports.releaseEscrow = async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    
-    // Find order
-    const order = await Order.findById(orderId)
-      .populate('vendor', 'bankDetails');
-    
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: 'Order not found'
-      });
-    }
-    
-    if (order.paymentStatus !== 'paid') {
-      return res.status(400).json({
-        success: false,
-        message: 'Order payment not confirmed'
-      });
-    }
-    
-    if (order.escrowStatus === 'released') {
-      return res.status(400).json({
-        success: false,
-        message: 'Escrow already released'
-      });
-    }
-    
-    // Create transfer recipient if not exists
-    let recipientCode = order.vendor.paystackRecipientCode;
-    
-    if (!recipientCode) {
-      const { bankDetails } = order.vendor;
-      
-      if (!bankDetails || !bankDetails.accountNumber || !bankDetails.bankCode) {
-        return res.status(400).json({
-          success: false,
-          message: 'Vendor bank details not complete'
-        });
-      }
-      
-      const recipientData = {
-        type: 'nuban',
-        name: order.vendor.businessName || order.vendor.name,
-        account_number: bankDetails.accountNumber,
-        bank_code: bankDetails.bankCode,
-        currency: 'ZAR'
-      };
-      
-      const recipient = await paystackService.createTransferRecipient(recipientData);
-      recipientCode = recipient.data.recipient_code;
-      
-      // Save recipient code to vendor
-      order.vendor.paystackRecipientCode = recipientCode;
-      await order.vendor.save();
-    }
-    
-    // Initiate transfer
-    const transferData = {
-      source: 'balance',
-      amount: order.totalAmount,
-      recipient: recipientCode,
-      reason: `Payment for order ${order._id}`,
-      reference: `ESC-${uuidv4()}`,
-      metadata: {
-        orderId: order._id.toString()
-      }
-    };
-    
-    const transfer = await paystackService.initiateTransfer(transferData);
-    
-    // Update order
-    order.escrowStatus = 'processing';
-    order.escrowReference = transfer.data.reference;
-    await order.save();
-    
-    return res.status(200).json({
-      success: true,
-      message: 'Escrow release initiated',
-      data: transfer.data
-    });
-  } catch (error) {
-    logger.error(`Escrow release error: ${error.message}`);
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || 'Error releasing escrow'
-    });
+    console.error('Paystack webhook error:', error);
+    return res.status(500).json({ message: 'Webhook processing failed' });
   }
 };

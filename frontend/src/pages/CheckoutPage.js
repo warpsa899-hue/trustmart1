@@ -42,8 +42,8 @@ import {
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
+import axios from '../api/axios';
 
-import PaystackPayment from '../components/PaystackPayment';
 import { createOrder, setShippingAddress, setPaymentMethod } from '../store/orderSlice';
 import { clearCart } from '../store/cartSlice';
 
@@ -55,25 +55,26 @@ const CheckoutPage = () => {
   const dispatch = useDispatch();
   
   const { items } = useSelector(state => state.cart);
-  const { isAuthenticated } = useSelector(state => state.auth);
+  const { isAuthenticated, user } = useSelector(state => state.auth);
   const { checkout } = useSelector(state => state.orders);
   
   const [activeStep, setActiveStep] = useState(0);
   const [paymentMethod, setPaymentMethodState] = useState('paypal');
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [paystackReference, setPaystackReference] = useState('');
 
-  const { register, handleSubmit, formState: { errors }, setValue } = useForm({
+  const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm({
     defaultValues: checkout.shippingAddress || {}
   });
 
   const steps = ['Shipping Address', 'Payment Method', 'Review Order'];
 
-  // Calculate totals (no tax or shipping fees)
+  // Calculate totals
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = 0; // Free shipping
-  const tax = 0; // No tax
-  const total = subtotal; // Total is just the subtotal
+  const shipping = subtotal > 50 ? 0 : 9.99;
+  const tax = subtotal * 0.08;
+  const total = subtotal + shipping + tax;
 
   useEffect(() => {
     if (!isAuthenticated || !items.length) {
@@ -102,22 +103,16 @@ const CheckoutPage = () => {
   const handlePlaceOrder = async (paymentData) => {
     setIsProcessing(true);
     try {
-      // Special handling for Paystack payments
-      if (paymentMethod === 'paystack' && paymentData?.paystackReference) {
-        console.log('Processing Paystack payment with reference:', paymentData.paystackReference);
-      }
-      
       const orderData = {
         items,
         shippingAddress: checkout.shippingAddress,
         paymentMethod,
         paymentData,
         subtotal,
-        shipping: 0, // No shipping fees
-        tax: 0, // No tax
-        total: subtotal, // Total equals subtotal
-        escrowEnabled: true, // Enable escrow for all orders
-        currency: 'ZAR' // Set currency to ZAR for South African Rand
+        shipping,
+        tax,
+        total,
+        escrowEnabled: true // Enable escrow for all orders
       };
 
       await dispatch(createOrder(orderData)).unwrap();
@@ -364,12 +359,8 @@ const CheckoutPage = () => {
               control={<Radio sx={{ color: '#ff6f00' }} />}
               label={
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Box sx={{ width: 40, height: 24, backgroundColor: '#0BA4DB', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', mr: 1 }}>
-                    <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
-                      PS
-                    </Typography>
-                  </Box>
-                  Paystack (Escrow)
+                  <CreditCardIcon sx={{ mr: 1, color: '#ff6f00' }} />
+                  Paystack
                 </Box>
               }
             />
@@ -425,24 +416,43 @@ const CheckoutPage = () => {
         
         {paymentMethod === 'paystack' && (
           <Box sx={{ mt: 3 }}>
-            <Alert severity="success" sx={{ mb: 2, backgroundColor: 'rgba(76, 175, 80, 0.1)' }}>
-              Paystack provides secure escrow protection for your payment.
-            </Alert>
-            <PaystackPayment 
-              order={{
-                _id: 'temp-' + Date.now(),
-                totalAmount: total
+            <Button
+              fullWidth
+              variant="contained"
+              onClick={async () => {
+                setIsProcessing(true);
+                try {
+                  const reference = `order_${Date.now()}`;
+                  setPaystackReference(reference);
+                  
+                  const response = await axios.post('/paystack/initialize', {
+                    amount: total,
+                    email: user.email,
+                    reference,
+                    metadata: {
+                      user_id: user._id,
+                      items: items.map(item => item._id)
+                    }
+                  });
+                  
+                  if (response.data.status) {
+                    // Redirect to Paystack checkout page
+                    window.location.href = response.data.data.authorization_url;
+                  } else {
+                    throw new Error(response.data.message);
+                  }
+                } catch (error) {
+                  console.error('Paystack error:', error);
+                  alert('Payment initialization failed. Please try again.');
+                } finally {
+                  setIsProcessing(false);
+                }
               }}
-              onSuccess={(response) => {
-                handlePlaceOrder({
-                  paystackReference: response.reference,
-                  type: 'paystack'
-                });
-              }}
-              onClose={() => {
-                console.log('Payment closed');
-              }}
-            />
+              disabled={isProcessing}
+              sx={{ backgroundColor: '#ff6f00', '&:hover': { backgroundColor: '#e65100' } }}
+            >
+              {isProcessing ? <CircularProgress size={24} /> : 'Pay with Paystack'}
+            </Button>
           </Box>
         )}
 
@@ -494,16 +504,20 @@ const CheckoutPage = () => {
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
           <Typography>Subtotal:</Typography>
-          <Typography>R{subtotal.toFixed(2)}</Typography>
+          <Typography>${subtotal.toFixed(2)}</Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
           <Typography>Shipping:</Typography>
-          <Typography sx={{ color: '#4caf50' }}>FREE</Typography>
+          <Typography>{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</Typography>
+        </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+          <Typography>Tax:</Typography>
+          <Typography>${tax.toFixed(2)}</Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Total:</Typography>
           <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00' }}>
-            R{total.toFixed(2)}
+            ${total.toFixed(2)}
           </Typography>
         </Box>
 
@@ -604,11 +618,15 @@ const CheckoutPage = () => {
                   
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography>Items ({items.length}):</Typography>
-                    <Typography>R{subtotal.toFixed(2)}</Typography>
+                    <Typography>${subtotal.toFixed(2)}</Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                    <Typography>Shipping:</Typography>
+                    <Typography>{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                    <Typography>Shipping:</Typography>
-                    <Typography sx={{ color: '#4caf50' }}>FREE</Typography>
+                    <Typography>Tax:</Typography>
+                    <Typography>${tax.toFixed(2)}</Typography>
                   </Box>
                   <Divider sx={{ backgroundColor: 'rgba(255,255,255,0.1)', mb: 2 }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
@@ -616,7 +634,7 @@ const CheckoutPage = () => {
                       Total:
                     </Typography>
                     <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#ff6f00' }}>
-                      R{total.toFixed(2)}
+                      ${total.toFixed(2)}
                     </Typography>
                   </Box>
 

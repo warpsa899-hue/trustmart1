@@ -10,9 +10,46 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #f8fafc;
+  color: #555; /* Default text color to a soft grey */
 }
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+/* Make main content areas have a white background */
+main {
+    background-color: #ffffff;
+}
+
+/* Style for vendor page list container */
+/* This corresponds to XPath: //*[@id="root"]/div[1]/main/div[2] */
+.vendor-list-container {
+    background-color: rgba(249, 250, 251, 0.7); /* Kinder transparent background */
+    backdrop-filter: blur(8px); /* Blurry effect */
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 1.5rem;
+}
+
+/* Style for text and headings inside the vendor list */
+/* This corresponds to XPath: //*[@id="root"]/div[1]/main/div[2]/div[2] and its h3 */
+.vendor-list-content, .vendor-list-content h3 {
+    color: #4a5568; /* Grey text color */
+}
+
+/* Apply consistent styling to other pages like Cart and Orders */
+.cart-page-container,
+.order-page-container,
+.favourites-page-container {
+    background-color: #ffffff;
+    padding: 2rem;
+    border-radius: 8px;
+}
+
+.cart-page-container h2,
+.order-page-container h2,
+.favourites-page-container h2 {
+    color: #333333;
 }

@@ -19,10 +19,13 @@ import {
 import {
   ShoppingBag as OrderIcon,
   CheckCircle as DeliveredIcon,
+  LocalShipping as ShippingIcon,
+  Payment as PaymentIcon,
   Security as EscrowIcon,
 } from '@mui/icons-material';
 
 import { fetchOrders, confirmDelivery } from '../store/orderSlice';
+import theme from '../theme/theme';
 
 const OrdersPage = () => {
   const dispatch = useDispatch();
@@ -60,14 +63,9 @@ const OrdersPage = () => {
 
   return (
     <Container maxWidth="xl" sx={{ py: 4 }}>
-      <Box sx={{ mb: 4, backgroundColor: 'white', p: 3, borderRadius: 2 }}>
-        <Typography variant="h4" sx={{ color: '#333333', mb: 1, fontWeight: 'bold' }}>
-          My Orders
-        </Typography>
-        <Typography variant="body1" sx={{ color: '#666666' }}>
-          Track your orders and confirm deliveries
-        </Typography>
-      </Box>
+      <Typography variant="h4" sx={{ color: theme.colors.text.dark, mb: 4, fontWeight: 'bold' }}>
+        My Orders
+      </Typography>
 
       {error && (
         <Alert severity="error" sx={{ mb: 3 }}>
@@ -77,11 +75,11 @@ const OrdersPage = () => {
 
       {orders.length === 0 ? (
         <Box sx={{ textAlign: 'center', py: 8 }}>
-          <OrderIcon sx={{ fontSize: 80, color: 'rgba(255,255,255,0.3)', mb: 2 }} />
-          <Typography variant="h6" sx={{ color: 'white', mb: 2 }}>
+          <OrderIcon sx={{ fontSize: 80, color: theme.colors.accent[300], mb: 2 }} />
+          <Typography variant="h6" sx={{ color: theme.colors.text.secondary, mb: 2 }}>
             No orders yet
           </Typography>
-          <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)' }}>
+          <Typography variant="body2" sx={{ color: theme.colors.text.tertiary }}>
             Your orders will appear here once you make a purchase
           </Typography>
         </Box>

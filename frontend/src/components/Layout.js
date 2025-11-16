@@ -173,26 +173,9 @@ const Layout = () => {
   const drawer = (
     <Box>
       <Toolbar>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <img 
-            src="/logo.png" 
-            alt="TrustMart Logo" 
-            style={{ height: 40, marginRight: 10 }}
-            onError={(e) => {
-              e.target.onerror = null;
-              e.target.style.display = 'none';
-              e.target.nextSibling.style.display = 'block';
-            }}
-          />
-          <Typography 
-            variant="h6" 
-            noWrap 
-            component="div" 
-            sx={{ color: 'white', display: 'none' }}
-          >
-            TrustMart
-          </Typography>
-        </Box>
+        <Typography variant="h6" noWrap component="div" sx={{ color: 'white' }}>
+          TrustMart
+        </Typography>
       </Toolbar>
       <Divider />
       <List>
@@ -259,41 +242,17 @@ const Layout = () => {
             </IconButton>
           )}
 
-          <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
-            {location.pathname === '/' ? (
-              <Typography variant="h6" noWrap component="div">Marketplace</Typography>
-            ) : location.pathname === '/vendors' ? (
-              <Typography variant="h6" noWrap component="div">All Vendors</Typography>
-            ) : location.pathname === '/about' ? (
-              <Typography variant="h6" noWrap component="div">About Us</Typography>
-            ) : location.pathname === '/cart' ? (
-              <Typography variant="h6" noWrap component="div">Shopping Cart</Typography>
-            ) : location.pathname === '/favorites' ? (
-              <Typography variant="h6" noWrap component="div">My Favorites</Typography>
-            ) : location.pathname === '/orders' ? (
-              <Typography variant="h6" noWrap component="div">My Orders</Typography>
-            ) : location.pathname === '/profile' ? (
-              <Typography variant="h6" noWrap component="div">My Profile</Typography>
-            ) : location.pathname === '/admin' ? (
-              <Typography variant="h6" noWrap component="div">Admin Dashboard</Typography>
-            ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <img 
-                  src="/logo.png" 
-                  alt="TrustMart Logo" 
-                  style={{ height: 30, marginRight: 10 }}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.style.display = 'none';
-                    e.target.nextSibling.style.display = 'block';
-                  }}
-                />
-                <Typography variant="h6" noWrap component="div">
-                  TrustMart
-                </Typography>
-              </Box>
-            )}
-          </Box>
+          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
+            {location.pathname === '/' ? 'Marketplace' : 
+             location.pathname === '/vendors' ? 'All Vendors' :
+             location.pathname === '/about' ? 'About Us' :
+             location.pathname === '/cart' ? 'Shopping Cart' :
+             location.pathname === '/favorites' ? 'My Favorites' :
+             location.pathname === '/orders' ? 'My Orders' :
+             location.pathname === '/profile' ? 'My Profile' :
+             location.pathname === '/admin' ? 'Admin Dashboard' :
+             'TrustMart'}
+          </Typography>
 
           {/* Currency Selector */}
           <FormControl size="small" sx={{ mr: 2, minWidth: 80 }}>
@@ -419,10 +378,7 @@ const Layout = () => {
           p: 3, 
           width: { md: `calc(100% - ${drawerWidth}px)` },
           minHeight: '100vh',
-          backgroundColor: '#f7fafc',
-          backdropFilter: 'blur(2px)',
-          background: 'linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.98) 100%)',
-          boxShadow: 'inset 0 0 20px rgba(0,0,0,0.02)'
+          backgroundColor: '#f7fafc'
         }}
       >
         <Toolbar />

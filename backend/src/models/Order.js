@@ -59,7 +59,7 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'paid_escrow', 'shipped', 'delivered', 'cancelled', 'released', 'refunded'],
+      enum: ['pending', 'paid_escrow', 'shipped', 'delivered', 'completed', 'cancelled', 'in_dispute', 'refunded'],
       default: 'pending',
     },
     shippingAddress: {
@@ -82,6 +82,26 @@ const orderSchema = new mongoose.Schema(
         default: 0.08,
       },
       releasedAt: Date,
+    },
+    disputeInfo: {
+      requestedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      reason: String,
+      details: String,
+      requestedAt: Date,
+      resolvedAt: Date,
+      resolvedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      resolution: String,
+      status: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: 'pending'
+      }
     },
   },
   {
